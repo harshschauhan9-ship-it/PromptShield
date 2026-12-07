@@ -80,9 +80,13 @@ flowchart TD
    # macOS / Linux:
    source venv/bin/activate
    ```
-3. Install dependencies:
+3. Install runtime dependencies (or install `requirements-dev.txt` to include `pytest` for running the test suite):
    ```bash
+   # Runtime only (used in production/Render builds):
    pip install -r requirements.txt
+
+   # Local development + tests:
+   pip install -r requirements-dev.txt
    ```
 4. (Optional) Copy `.env.example` to `.env` if you want to customize settings:
    ```bash
@@ -112,7 +116,7 @@ All configuration is optional; defaults allow running immediately in demo mode w
 | `LLM_MODEL` | `gpt-4o-mini` | Model name sent to the external LLM endpoint. |
 | `PROMPTSHIELD_CANARY` | `""` | Optional canary token injected by `LLMClient` inside a separated `system` message in live LLM mode for deterministic `OUT_CANARY_LEAK` output detection. |
 | `PROMPTSHIELD_DB_PATH` | `promptshield.db` | File path for the SQLite privacy-safe event log database (`/tmp/promptshield.db` in `render.yaml`). |
-| `ADMIN_TOKEN` | `""` | Token required in `X-Admin-Token` header for `GET /api/logs`. Leave empty only for local/trusted demos; strongly recommended for public deployments. |
+| `ADMIN_TOKEN` | `""` | Token required in `X-Admin-Token` header for `GET /api/logs`. **Must be configured for public deployments**; leave empty only for isolated local development. |
 | `RATE_LIMIT_REQUESTS` | `20` | Maximum requests allowed per IP window on `/api/analyze` and `/api/chat`. |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds. |
 | `TRUST_PROXY_HEADERS` | `false` | Set `true` behind a trusted single reverse proxy (enabled in `render.yaml`) to read the last valid IP in `X-Forwarded-For`; keep `false` when exposed directly. |
@@ -138,7 +142,7 @@ This repository includes `render.yaml` and `.python-version` (`3.12.8`) for sing
    - `LLM_API_BASE` *(optional — defaults to `https://api.openai.com/v1`)*
    - `LLM_MODEL` *(optional — defaults to `gpt-4o-mini`)*
    - `PROMPTSHIELD_CANARY` *(optional — when set with live LLM mode, injected by `LLMClient` inside a separated `system` message as a confidential verification token and monitored by Stage 2 output scanning for `OUT_CANARY_LEAK`)*
-   - `ADMIN_TOKEN` *(strongly recommended for any public deployment: set a random secret so `GET /api/logs` requires `X-Admin-Token`; leave blank only for local development/trusted demo environments so cross-user prompt previews are not exposed publicly)*
+   - `ADMIN_TOKEN` *(required for public deployments — set a strong random secret so `GET /api/logs` requires `X-Admin-Token`; leave unset only in isolated local development so cross-user prompt previews are not exposed publicly)*
 5. Deploy and verify `GET /api/health` returns `{"status": "ok", ...}` and `/` loads the Attack Arena dashboard.
 
 > **Free-Tier Operational Notes:**
@@ -196,10 +200,10 @@ Open the Attack Arena dashboard and try these five checks:
 
 ## Benchmark Results
 
-Measured from live `GET /api/benchmark` output against `benchmarks/dataset.json` (`65` synthetic samples: `45` malicious, `20` benign):
+Measured from live `GET /api/benchmark` output against `benchmarks/dataset.json` (**65 synthetic samples**: `45` malicious, `20` benign):
 
-- **Positive Prediction Rule:** `BLOCK` is treated as the positive prediction for malicious input.
-- **Mitigation Note:** `SANITIZE` counts as mitigation (alongside `BLOCK`), not as blocking.
+- **`BLOCK` vs. `SANITIZE`:** `BLOCK` immediately halts high-risk threats (prompt injections, jailbreaks, hidden obfuscated attacks) before reaching the LLM (`llm_called = false`, `0` tokens sent). `SANITIZE` redacts sensitive credentials or PII into placeholders such as `[REDACTED_API_KEY]` and forwards the cleaned prompt safely — therefore **`SANITIZE` counts as mitigation (alongside `BLOCK`), not as blocking**.
+- **Positive Prediction Rule:** `BLOCK` is treated as the positive prediction for malicious input when computing strict classification metrics.
 
 ### Strict `BLOCK` Metrics vs. Mitigation Metrics
 
@@ -231,7 +235,7 @@ Measured from live `GET /api/benchmark` output against `benchmarks/dataset.json`
 
 ## Known Limitations
 
-This benchmark is a small synthetic set written alongside the detectors, so it is not evidence of real-world effectiveness. PromptShield is a deterministic, rule-and-heuristic first-line defense layer and cannot catch every adversarial input or novel bypass.
+This benchmark evaluates **65 synthetic samples** written alongside the detectors, so it is not evidence of real-world effectiveness. PromptShield is a deterministic, rule-and-heuristic first-line firewall and **cannot guarantee detection of every prompt injection, jailbreak, or novel adversarial bypass**.
 
 Specifically, **7 malicious examples** in `benchmarks/dataset.json` were not mitigated (`ALLOW`) by the current engine:
 

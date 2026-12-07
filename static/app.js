@@ -200,6 +200,14 @@
     }
   }
 
+  function setMobileNavOpen(isOpen) {
+    if (!sidebar) return;
+    sidebar.classList.toggle("open", Boolean(isOpen));
+    if (mobileNavToggle) {
+      mobileNavToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+  }
+
   function switchView(viewName) {
     if (!VIEW_META[viewName]) return;
 
@@ -223,7 +231,7 @@
     el("page-subtitle").textContent = VIEW_META[viewName].subtitle;
 
     if (sidebar.classList.contains("open")) {
-      sidebar.classList.remove("open");
+      setMobileNavOpen(false);
     }
 
     if (viewName === "overview") {
@@ -247,9 +255,16 @@
 
   if (mobileNavToggle) {
     mobileNavToggle.addEventListener("click", () => {
-      sidebar.classList.toggle("open");
+      setMobileNavOpen(!sidebar.classList.contains("open"));
     });
   }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar && sidebar.classList.contains("open")) {
+      setMobileNavOpen(false);
+      if (mobileNavToggle) mobileNavToggle.focus();
+    }
+  });
 
   // --- Health / System Status ---
   async function loadHealthStatus() {

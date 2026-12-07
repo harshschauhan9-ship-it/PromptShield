@@ -701,6 +701,9 @@
   refreshLogsBtn.addEventListener("click", loadLogs);
   el("refresh-status-btn").addEventListener("click", loadHealthStatus);
 
-  // Initial startup health check
+  // Initial startup: pre-load Prompt Injection example (without auto-running) and check health
+  if (arenaPrompt && !arenaPrompt.value.trim()) {
+    arenaPrompt.value = SYNTHETIC_EXAMPLES.injection;
+  }
   loadHealthStatus();
 })();

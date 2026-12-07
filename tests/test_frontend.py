@@ -45,6 +45,9 @@ def test_root_returns_200_and_five_nav_sections(frontend_client: TestClient) -> 
     assert "text/html" in resp.headers.get("content-type", "")
     html = resp.text
     assert "PROMPTSHIELD — ATTACK ARENA" in html
+    assert 'class="nav-item active" data-view="arena"' in html
+    assert 'id="analyze-btn"' in html
+    assert "Analyze Prompt" in html
     for view_key, label in [
         ("overview", "Overview"),
         ("arena", "Attack Arena"),
@@ -67,6 +70,7 @@ def test_static_css_and_js_return_200(frontend_client: TestClient) -> None:
     assert js_resp.status_code == 200
     assert "/api/analyze" in js_resp.text
     assert "/api/chat" in js_resp.text
+    assert "arenaPrompt.value = SYNTHETIC_EXAMPLES.injection;" in js_resp.text
 
 
 def test_app_js_contains_no_innerhtml(frontend_client: TestClient) -> None:

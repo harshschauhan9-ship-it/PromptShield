@@ -25,7 +25,15 @@ def test_default_hardening_settings() -> None:
     assert settings.rate_limit_requests == 20
     assert settings.rate_limit_window_seconds == 60
     assert settings.benchmark_cache_ttl_seconds == 60
-    assert settings.trust_proxy_headers is True
+    assert settings.trust_proxy_headers is False
+
+    # render.yaml explicitly enables TRUST_PROXY_HEADERS for Render's proxy
+    root = Path(__file__).resolve().parent.parent
+    render_yaml = (root / "render.yaml").read_text(encoding="utf-8")
+    env_example = (root / ".env.example").read_text(encoding="utf-8")
+    assert "TRUST_PROXY_HEADERS" in render_yaml
+    assert 'value: "true"' in render_yaml
+    assert "TRUST_PROXY_HEADERS=false" in env_example
 
 
 def test_rate_limiter_returns_429_and_recovers_after_window(tmp_path: Path) -> None:
@@ -37,7 +45,7 @@ def test_rate_limiter_returns_429_and_recovers_after_window(tmp_path: Path) -> N
     logger = SecurityLogger(db_path=str(db_file))
     engine = FirewallEngine()
     llm = LLMClient(api_key="")
-    settings = Settings(db_path=str(db_file))
+    settings = Settings(db_path=str(db_file), trust_proxy_headers=True)
 
     app.dependency_overrides[get_app_settings] = lambda: settings
     app.dependency_overrides[get_engine] = lambda: engine
@@ -186,7 +194,6 @@ def test_logs_cap_at_50_and_admin_token_behavior(tmp_path: Path) -> None:
             bad_hdr = client.get("/api/logs", headers={"X-Admin-Token": "wrong"})
             assert bad_hdr.status_code == 401
 
-            # Good header works after window
             good_hdr = client.get(
                 "/api/logs", headers={"X-Admin-Token": "test-admin-secret"}
             )

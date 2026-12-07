@@ -11,7 +11,7 @@ from fastapi import Request
 
 
 def extract_client_ip(
-    request: Request, trust_proxy_headers: bool = True
+    request: Request, trust_proxy_headers: bool = False
 ) -> str:
     """Safely extract client IP; uses the LAST valid X-Forwarded-For IP when trusted."""
     if trust_proxy_headers:

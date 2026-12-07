@@ -49,7 +49,7 @@ class Settings:
     benchmark_cache_ttl_seconds: int = _get_int_env(
         "BENCHMARK_CACHE_TTL_SECONDS", 60, minimum=0
     )
-    trust_proxy_headers: bool = _get_bool_env("TRUST_PROXY_HEADERS", True)
+    trust_proxy_headers: bool = _get_bool_env("TRUST_PROXY_HEADERS", False)
 
 
 def get_settings() -> Settings:
@@ -68,5 +68,5 @@ def get_settings() -> Settings:
         benchmark_cache_ttl_seconds=_get_int_env(
             "BENCHMARK_CACHE_TTL_SECONDS", 60, minimum=0
         ),
-        trust_proxy_headers=_get_bool_env("TRUST_PROXY_HEADERS", True),
+        trust_proxy_headers=_get_bool_env("TRUST_PROXY_HEADERS", False),
     )

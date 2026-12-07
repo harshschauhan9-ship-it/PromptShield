@@ -115,7 +115,7 @@ All configuration is optional; defaults allow running immediately in demo mode w
 | `ADMIN_TOKEN` | `""` | Optional token required in `X-Admin-Token` header for `GET /api/logs`. Leave empty for public demo access. |
 | `RATE_LIMIT_REQUESTS` | `20` | Maximum requests allowed per IP window on `/api/analyze` and `/api/chat`. |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds. |
-| `TRUST_PROXY_HEADERS` | `true` | When `true`, uses the last valid IP in `X-Forwarded-For` for rate limiting behind a reverse proxy. |
+| `TRUST_PROXY_HEADERS` | `false` | Set `true` behind a trusted single reverse proxy (enabled in `render.yaml`) to read the last valid IP in `X-Forwarded-For`; keep `false` when exposed directly. |
 | `BENCHMARK_CACHE_TTL_SECONDS` | `60` | In-memory cache duration in seconds for `GET /api/benchmark`. |
 
 ---

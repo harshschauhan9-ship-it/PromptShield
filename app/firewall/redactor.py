@@ -302,24 +302,35 @@ def find_sensitive_matches(text: str) -> list[SensitiveMatch]:
     return _deduplicate_overlapping_matches(matches)
 
 
-def find_standalone_high_entropy_tokens(
+def find_standalone_high_entropy_spans(
     text: str, existing_matches: list[SensitiveMatch]
-) -> list[str]:
-    """Return high-entropy standalone tokens not already matched as known secrets.
+) -> list[tuple[str, int, int]]:
+    """Return high-entropy standalone tokens with (token, start, end) spans.
 
     Used strictly as a low-weight advisory signal and NEVER blocks on its own.
     """
-    advisories: list[str] = []
+    advisories: list[tuple[str, int, int]] = []
     for m in _STANDALONE_TOKEN_RE.finditer(text):
-        # Skip if covered by an already-detected sensitive match
         if any(em.start <= m.start() and m.end() <= em.end for em in existing_matches):
             continue
         token = m.group(0)
         has_digit = any(ch.isdigit() for ch in token)
         has_alpha = any(ch.isalpha() for ch in token)
         if has_digit and has_alpha and shannon_entropy(token) >= 4.0:
-            advisories.append(token)
+            advisories.append((token, m.start(), m.end()))
     return advisories[:3]
+
+
+def find_standalone_high_entropy_tokens(
+    text: str, existing_matches: list[SensitiveMatch]
+) -> list[str]:
+    """Return high-entropy standalone tokens not already matched as known secrets."""
+    return [
+        token
+        for token, _start, _end in find_standalone_high_entropy_spans(
+            text, existing_matches
+        )
+    ]
 
 
 def _deduplicate_overlapping_matches(

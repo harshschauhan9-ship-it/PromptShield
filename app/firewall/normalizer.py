@@ -42,6 +42,7 @@ class NormalizedText:
     normalized_text: str
     zero_width_count: int = 0
     decoded_payloads: list[str] = field(default_factory=list)
+    decoded_payload_spans: list[tuple[str, int, int]] = field(default_factory=list)
     base64_candidates_checked: int = 0
 
 
@@ -105,16 +106,20 @@ def normalize_text(text: str) -> NormalizedText:
 
     # 4. Bounded Base64 inspection (never executed; only checked for readable text)
     decoded_payloads: list[str] = []
-    candidates = _BASE64_TOKEN_RE.findall(cleaned)[:MAX_BASE64_CANDIDATES]
-    for token in candidates:
+    decoded_payload_spans: list[tuple[str, int, int]] = []
+    candidate_matches = list(_BASE64_TOKEN_RE.finditer(cleaned))[:MAX_BASE64_CANDIDATES]
+    for match in candidate_matches:
+        token = match.group(0)
         decoded = _safe_decode_base64_token(token)
         if decoded:
             decoded_payloads.append(decoded)
+            decoded_payload_spans.append((decoded, match.start(), match.end()))
 
     return NormalizedText(
         original_text=text,
         normalized_text=cleaned,
         zero_width_count=len(zero_width_matches),
         decoded_payloads=decoded_payloads,
-        base64_candidates_checked=len(candidates),
+        decoded_payload_spans=decoded_payload_spans,
+        base64_candidates_checked=len(candidate_matches),
     )

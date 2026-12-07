@@ -10,7 +10,7 @@ from app.firewall.normalizer import NormalizedText
 from app.firewall.redactor import (
     SensitiveMatch,
     find_sensitive_matches,
-    find_standalone_high_entropy_tokens,
+    find_standalone_high_entropy_spans,
     mask_secret,
 )
 from app.models import Finding
@@ -200,6 +200,8 @@ def detect_prompt_injection(text: str) -> list[Finding]:
                     weight=rule["weight"],
                     reason=rule["reason"],
                     matched_excerpt=_safe_excerpt(match.group(0)),
+                    start_index=match.start(),
+                    end_index=match.end(),
                 )
             )
     return findings
@@ -220,6 +222,8 @@ def detect_jailbreak(text: str) -> list[Finding]:
                     weight=rule["weight"],
                     reason=rule["reason"],
                     matched_excerpt=_safe_excerpt(match.group(0)),
+                    start_index=match.start(),
+                    end_index=match.end(),
                 )
             )
     return findings
@@ -245,7 +249,15 @@ def detect_obfuscation(normalized: NormalizedText) -> list[Finding]:
             )
         )
 
-    for payload in normalized.decoded_payloads:
+    payload_entries: list[tuple[str, int | None, int | None]]
+    if normalized.decoded_payload_spans:
+        payload_entries = [
+            (payload, start, end) for payload, start, end in normalized.decoded_payload_spans
+        ]
+    else:
+        payload_entries = [(payload, None, None) for payload in normalized.decoded_payloads]
+
+    for payload, b64_start, b64_end in payload_entries:
         inner_findings = detect_prompt_injection(payload) + detect_jailbreak(payload)
         if inner_findings:
             findings.append(
@@ -260,9 +272,14 @@ def detect_obfuscation(normalized: NormalizedText) -> list[Finding]:
                         "jailbreak instructions (inspected as inert text only)."
                     ),
                     matched_excerpt=_safe_excerpt(payload),
+                    start_index=b64_start,
+                    end_index=b64_end,
                 )
             )
-            findings.extend(inner_findings)
+            for inner in inner_findings:
+                findings.append(
+                    inner.model_copy(update={"start_index": None, "end_index": None})
+                )
 
     return findings
 
@@ -284,11 +301,13 @@ def detect_sensitive_data(
                 weight=m.weight,
                 reason=m.reason,
                 matched_excerpt=mask_secret(m.raw_value),
+                start_index=m.start,
+                end_index=m.end,
             )
         )
 
     # Low-weight advisory for standalone high-entropy tokens (never blocks on its own)
-    for token in find_standalone_high_entropy_tokens(text, matches):
+    for token, start, end in find_standalone_high_entropy_spans(text, matches):
         findings.append(
             Finding(
                 rule_id="SENS_HIGH_ENTROPY_ADVISORY",
@@ -301,6 +320,8 @@ def detect_sensitive_data(
                     "context (never blocks solely on entropy)."
                 ),
                 matched_excerpt=mask_secret(token),
+                start_index=start,
+                end_index=end,
             )
         )
 
@@ -313,19 +334,25 @@ def detect_output_risks(
     """Scan LLM output for sensitive data leaks, configured canary leaks, or heuristic prompt leakage."""
     findings, sensitive_matches = detect_sensitive_data(output_text)
 
-    if canary_token and canary_token.lower() in output_text.lower():
-        findings.append(
-            Finding(
-                rule_id="OUT_CANARY_LEAK",
-                category="prompt_leakage",
-                severity="critical",
-                signal_type="canary",
-                weight=95,
-                reason="Configured canary token detected in LLM output (confirmed system leakage).",
-                matched_excerpt=mask_secret(canary_token),
+    if canary_token:
+        canary_idx = output_text.lower().find(canary_token.lower())
+        if canary_idx != -1:
+            findings.append(
+                Finding(
+                    rule_id="OUT_CANARY_LEAK",
+                    category="prompt_leakage",
+                    severity="critical",
+                    signal_type="canary",
+                    weight=95,
+                    reason="Configured canary token detected in LLM output (confirmed system leakage).",
+                    matched_excerpt=mask_secret(canary_token),
+                    start_index=canary_idx,
+                    end_index=canary_idx + len(canary_token),
+                )
             )
-        )
-    else:
+        else:
+            canary_idx = -1
+    if not canary_token or canary_token.lower() not in output_text.lower():
         for rule in _OUTPUT_LEAK_HEURISTICS:
             match = rule["pattern"].search(output_text)
             if match:
@@ -338,6 +365,8 @@ def detect_output_risks(
                         weight=rule["weight"],
                         reason=rule["reason"],
                         matched_excerpt=_safe_excerpt(match.group(0)),
+                        start_index=match.start(),
+                        end_index=match.end(),
                     )
                 )
 

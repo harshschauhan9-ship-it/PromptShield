@@ -260,7 +260,112 @@
     return "Allowed because no prompt injection, jailbreak, or sensitive-data signals were detected.";
   }
 
-  function renderScanResults(data) {
+  function normalizeForDisplayMatch(text) {
+    return String(text || "")
+      .replace(/[\u200b\u200c\u200d\u2060\ufeff\u00ad]/g, "")
+      .normalize("NFKC")
+      .replace(/[ \t\f\v]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function renderWhatTriggeredIt(submittedPrompt, findings) {
+    const wrap = el("analyze-triggers-wrap");
+    const box = el("analyze-highlighted-prompt");
+    const legend = el("analyze-highlight-legend");
+
+    if (!findings || findings.length === 0) {
+      box.replaceChildren();
+      legend.replaceChildren();
+      setVisible(wrap, false);
+      return;
+    }
+
+    const displayText = normalizeForDisplayMatch(submittedPrompt);
+    const sevRank = { low: 1, medium: 2, high: 3, critical: 4 };
+
+    const rawSpans = findings
+      .filter(
+        (f) =>
+          typeof f.start_index === "number" &&
+          typeof f.end_index === "number" &&
+          f.end_index > f.start_index
+      )
+      .map((f) => ({
+        start: Math.max(0, Math.min(displayText.length, f.start_index)),
+        end: Math.max(0, Math.min(displayText.length, f.end_index)),
+        severity: String(f.severity || "high"),
+        ruleId: String(f.rule_id || ""),
+      }))
+      .filter((s) => s.end > s.start)
+      .sort((a, b) => a.start - b.start || b.end - a.end);
+
+    const mergedSpans = [];
+    for (const span of rawSpans) {
+      const prev = mergedSpans[mergedSpans.length - 1];
+      if (prev && span.start < prev.end) {
+        prev.end = Math.max(prev.end, span.end);
+        if ((sevRank[span.severity] || 0) > (sevRank[prev.severity] || 0)) {
+          prev.severity = span.severity;
+        }
+        if (span.ruleId && !prev.rules.includes(span.ruleId)) {
+          prev.rules.push(span.ruleId);
+        }
+      } else {
+        mergedSpans.push({
+          start: span.start,
+          end: span.end,
+          severity: span.severity,
+          rules: span.ruleId ? [span.ruleId] : [],
+        });
+      }
+    }
+
+    const nodes = [];
+    let cursor = 0;
+    for (const span of mergedSpans) {
+      if (span.start > cursor) {
+        nodes.push(document.createTextNode(displayText.slice(cursor, span.start)));
+      }
+      const mark = document.createElement("mark");
+      mark.className = `trigger-mark sev-mark-${span.severity}`;
+      mark.textContent = displayText.slice(span.start, span.end);
+      if (span.rules.length > 0) {
+        mark.title = span.rules.join(", ");
+      }
+      nodes.push(mark);
+      cursor = span.end;
+    }
+    if (cursor < displayText.length) {
+      nodes.push(document.createTextNode(displayText.slice(cursor)));
+    }
+    box.replaceChildren(...nodes);
+
+    const legendItems = findings.map((f) => {
+      const li = document.createElement("li");
+      li.className = "trigger-legend-item";
+
+      const head = document.createElement("div");
+      head.className = "trigger-legend-head";
+      head.appendChild(createChip(String(f.rule_id || "")));
+      const sevSpan = document.createElement("span");
+      const sev = String(f.severity || "low");
+      sevSpan.className = `sev-${sev}`;
+      sevSpan.textContent = sev;
+      head.appendChild(sevSpan);
+
+      const reasonDiv = document.createElement("div");
+      reasonDiv.className = "trigger-legend-reason";
+      reasonDiv.textContent = String(f.reason || "");
+
+      li.append(head, reasonDiv);
+      return li;
+    });
+    legend.replaceChildren(...legendItems);
+    setVisible(wrap, true);
+  }
+
+  function renderScanResults(data, submittedPrompt) {
     const decision = ["ALLOW", "SANITIZE", "BLOCK"].includes(data.decision)
       ? data.decision
       : "ALLOW";
@@ -294,6 +399,7 @@
       findings,
       redactions
     );
+    renderWhatTriggeredIt(submittedPrompt, findings);
 
     // Categories
     const catContainer = el("analyze-categories");
@@ -398,7 +504,7 @@
         method: "POST",
         body: JSON.stringify({ prompt }),
       });
-      renderScanResults(scan);
+      renderScanResults(scan, prompt);
     } catch (err) {
       showError(analyzeError, err.message);
     } finally {

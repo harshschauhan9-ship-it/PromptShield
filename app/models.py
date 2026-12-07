@@ -33,6 +33,8 @@ class Finding(BaseModel):
     weight: int = Field(ge=0, le=100)
     reason: str
     matched_excerpt: str = ""
+    start_index: int | None = None
+    end_index: int | None = None
 
 
 class RedactionItem(BaseModel):

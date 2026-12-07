@@ -1268,6 +1268,10 @@ code {
   color: var(--text-primary);
 }
 
+.metrics-grid.compact .metric-card strong {
+  font-size: 1.4rem;
+}
+
 .rate-cell {
   display: flex;
   flex-direction: column;

@@ -53,6 +53,7 @@ def test_root_returns_200_and_five_nav_sections(frontend_client: TestClient) -> 
         ("overview", "Overview"),
         ("arena", "Attack Arena"),
         ("benchmark", "Benchmark"),
+        ("document", "Scan a Document"),
         ("logs", "Security Logs"),
         ("status", "System Status"),
     ]:
@@ -128,6 +129,13 @@ def test_app_has_what_triggered_it_highlight_ui(frontend_client: TestClient) -> 
     assert 'id="ov-block-precision"' in html
     assert 'id="ov-attack-recall"' in html
     assert 'id="ov-mitigation-recall"' in html
+    assert 'id="view-document"' in html
+    assert 'id="doc-text"' in html
+    assert 'id="doc-scan-btn"' in html
+    assert 'id="doc-chunks-list"' in html
+    assert 'data-doc-example="harmless"' in html
+    assert 'data-doc-example="hidden_injection"' in html
+    assert "/api/scan-document" in js
     assert 'rel="icon"' in html
     assert "`" not in html
     assert "document.title = VIEW_META[viewName].docTitle;" in js

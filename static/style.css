@@ -1036,6 +1036,50 @@ code {
   font-weight: 700;
 }
 
+.doc-chunk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.doc-chunk-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  min-width: 0;
+}
+
+.doc-chunk-BLOCK {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.07);
+}
+
+.doc-chunk-SANITIZE {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.07);
+}
+
+.doc-chunk-ALLOW {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.doc-chunk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.doc-chunk-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
 /* Responsive */
 @media (max-width: 1120px) {
   .arena-grid {

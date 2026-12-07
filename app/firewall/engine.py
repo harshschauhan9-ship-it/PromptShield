@@ -1,5 +1,6 @@
 """Core PromptShield firewall engine orchestrating separate input & output scans."""
 
+import re
 import time
 from typing import Any, Callable
 
@@ -134,4 +135,64 @@ class FirewallEngine:
             "final_response": output_scan.redacted_text,
             "input_scan": input_scan,
             "output_scan": output_scan,
+        }
+
+    @staticmethod
+    def chunk_document_text(
+        text: str, max_chunk_chars: int = 1000, overlap_chars: int = 120
+    ) -> list[str]:
+        """Split a document into paragraph chunks, windowing long paragraphs with overlap."""
+        stripped = text.strip()
+        if not stripped:
+            return []
+
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", stripped) if p.strip()]
+        chunks: list[str] = []
+        step = max(1, max_chunk_chars - overlap_chars)
+
+        for para in paragraphs:
+            if len(para) <= max_chunk_chars:
+                chunks.append(para)
+                continue
+            start = 0
+            while start < len(para):
+                piece = para[start : start + max_chunk_chars].strip()
+                if piece:
+                    chunks.append(piece)
+                if start + max_chunk_chars >= len(para):
+                    break
+                start += step
+        return chunks
+
+    def scan_document(self, text: str) -> dict[str, Any]:
+        """Scan each chunk of an untrusted document for indirect injection or secrets."""
+        chunks = self.chunk_document_text(text)
+        chunk_scans: list[ScanResult] = []
+        for chunk in chunks:
+            chunk_scans.append(self.scan_input(chunk))
+
+        blocked = sum(1 for c in chunk_scans if c.decision == "BLOCK")
+        sanitized = sum(1 for c in chunk_scans if c.decision == "SANITIZE")
+        dangerous = blocked + sanitized
+
+        overall_decision: Decision
+        if blocked > 0:
+            overall_decision = "BLOCK"
+        elif sanitized > 0:
+            overall_decision = "SANITIZE"
+        else:
+            overall_decision = "ALLOW"
+
+        overall_risk = max((c.risk_score for c in chunk_scans), default=0)
+        total_latency = round(sum(c.latency_ms for c in chunk_scans), 3)
+
+        return {
+            "overall_decision": overall_decision,
+            "overall_risk_score": overall_risk,
+            "total_chunks": len(chunk_scans),
+            "dangerous_chunks": dangerous,
+            "blocked_chunks": blocked,
+            "sanitized_chunks": sanitized,
+            "total_latency_ms": total_latency,
+            "chunk_scans": chunk_scans,
         }

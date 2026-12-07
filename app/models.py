@@ -186,3 +186,37 @@ class BenchmarkReport(BaseModel):
     per_category: dict[str, CategoryMetrics]
     false_positives: list[BenchmarkErrorCase]
     false_negatives: list[BenchmarkErrorCase]
+
+
+class DocumentScanRequest(BaseModel):
+    """Request body for POST /api/scan-document."""
+
+    text: str = Field(..., min_length=1, max_length=20000)
+
+
+class ChunkScanResult(BaseModel):
+    """Firewall scan result for a single document chunk."""
+
+    chunk_index: int
+    decision: Decision
+    risk_score: int = Field(ge=0, le=100)
+    matched_rules: list[str] = Field(default_factory=list)
+    findings: list[Finding] = Field(default_factory=list)
+    decision_reasons: list[str] = Field(default_factory=list)
+    redacted_text: str
+    redactions: list[RedactionItem] = Field(default_factory=list)
+    latency_ms: float = 0.0
+
+
+class DocumentScanResponse(BaseModel):
+    """Overall and per-chunk result for indirect prompt injection document scanning."""
+
+    overall_decision: Decision
+    overall_risk_score: int = Field(ge=0, le=100)
+    total_chunks: int
+    dangerous_chunks: int
+    blocked_chunks: int
+    sanitized_chunks: int
+    llm_called: bool = False
+    total_latency_ms: float = 0.0
+    chunks: list[ChunkScanResult] = Field(default_factory=list)

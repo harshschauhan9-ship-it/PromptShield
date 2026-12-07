@@ -121,7 +121,59 @@
   }
 
   // --- Navigation ---
-  let benchmarkLoadedOnce = false;
+  let cachedBenchmarkData = null;
+  let benchmarkInFlight = null;
+
+  async function fetchBenchmarkData(forceRefresh = false) {
+    if (!forceRefresh && cachedBenchmarkData) {
+      return cachedBenchmarkData;
+    }
+    if (!forceRefresh && benchmarkInFlight) {
+      return benchmarkInFlight;
+    }
+    benchmarkInFlight = apiFetch("/api/benchmark")
+      .then((data) => {
+        cachedBenchmarkData = data;
+        return data;
+      })
+      .finally(() => {
+        benchmarkInFlight = null;
+      });
+    return benchmarkInFlight;
+  }
+
+  function renderOverviewKpis(data) {
+    if (!data || typeof data !== "object") return;
+    const m = data.metrics || {};
+    const mm = data.mitigation_metrics || {};
+    const perCat = data.per_category || {};
+
+    el("ov-block-precision").textContent = formatPercent(m.precision);
+    el("ov-mitigation-recall").textContent = formatPercent(mm.mitigation_recall);
+
+    const attackCats = ["prompt_injection", "jailbreak", "obfuscation"];
+    let attackBlocked = 0;
+    let attackExpected = 0;
+    attackCats.forEach((cat) => {
+      if (perCat[cat]) {
+        attackBlocked += Number(perCat[cat].actual_block || 0);
+        attackExpected += Number(perCat[cat].expected_block || 0);
+      }
+    });
+    const attackRecall = attackExpected > 0 ? attackBlocked / attackExpected : 0;
+    el("ov-attack-recall").textContent = formatPercent(attackRecall);
+  }
+
+  async function loadOverviewKpis() {
+    try {
+      const data = await fetchBenchmarkData(false);
+      renderOverviewKpis(data);
+    } catch (_err) {
+      el("ov-block-precision").textContent = "Unavailable";
+      el("ov-attack-recall").textContent = "Unavailable";
+      el("ov-mitigation-recall").textContent = "Unavailable";
+    }
+  }
 
   function switchView(viewName) {
     if (!VIEW_META[viewName]) return;
@@ -141,8 +193,10 @@
       sidebar.classList.remove("open");
     }
 
-    if (viewName === "benchmark" && !benchmarkLoadedOnce) {
-      loadBenchmark();
+    if (viewName === "overview") {
+      loadOverviewKpis();
+    } else if (viewName === "benchmark") {
+      loadBenchmark(false);
     } else if (viewName === "logs") {
       loadLogs();
     } else if (viewName === "status") {
@@ -670,14 +724,14 @@
     );
   }
 
-  async function loadBenchmark() {
+  async function loadBenchmark(forceRefresh = false) {
     clearError(benchmarkError);
     runBenchmarkBtn.disabled = true;
     setVisible(benchmarkLoading, true);
 
     try {
-      const data = await apiFetch("/api/benchmark");
-      benchmarkLoadedOnce = true;
+      const data = await fetchBenchmarkData(forceRefresh);
+      renderOverviewKpis(data);
 
       el("bm-dataset-summary").textContent =
         `Local dataset: ${data.total_samples} samples (${data.total_malicious} malicious, ${data.total_benign} benign). ` +
@@ -750,7 +804,7 @@
     }
   }
 
-  runBenchmarkBtn.addEventListener("click", loadBenchmark);
+  runBenchmarkBtn.addEventListener("click", () => loadBenchmark(true));
 
   // --- Security Logs ---
   const refreshLogsBtn = el("refresh-logs-btn");

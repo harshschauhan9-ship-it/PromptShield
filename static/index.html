@@ -108,48 +108,57 @@
         <!-- VIEW: OVERVIEW -->
         <section id="view-overview" class="view-section hidden" aria-labelledby="overview-heading">
           <div class="card hero-card">
-            <h2 id="overview-heading">Two-Stage Security Firewall for LLM Applications</h2>
+            <h2 id="overview-heading">Two-stage security boundary for LLM applications</h2>
             <p class="muted-text">
-              PromptShield inspects user prompts before they reach an LLM and scans model replies
-              before they return to the user—combining normalization, bounded Base64 inspection,
-              structural delimiters, contextual patterns, Luhn/JWT validators, and entropy signals.
+              Inspects prompts before LLM execution, redacts secrets, and scans replies before return.
             </p>
             <div class="action-row">
               <button type="button" class="btn btn-primary" data-jump-view="arena">Open Attack Arena</button>
-              <button type="button" class="btn btn-secondary" data-jump-view="benchmark">Run Red-Team Benchmark</button>
-            </div>
-          </div>
-
-          <div class="grid-3">
-            <div class="card">
-              <h3>1. Input Firewall</h3>
-              <p class="muted-text">
-                Detects prompt injections, jailbreaks, and obfuscated payloads. Blocks high-risk attacks
-                before any LLM tokens are spent (`llm_called = false`).
-              </p>
-            </div>
-            <div class="card">
-              <h3>2. Sensitive Data Redaction</h3>
-              <p class="muted-text">
-                Identifies synthetic/real API keys, JWTs, Luhn-valid cards, SSNs, emails, and high-entropy
-                assigned secrets—replacing them with placeholders (`SANITIZE`).
-              </p>
-            </div>
-            <div class="card">
-              <h3>3. Output &amp; Log Safety</h3>
-              <p class="muted-text">
-                Scans LLM replies separately for leaked secrets or canary tokens, and redacts all previews
-                before writing privacy-safe logs to SQLite.
-              </p>
+              <button type="button" class="btn btn-secondary" data-jump-view="benchmark">Inspect Benchmark</button>
             </div>
           </div>
 
           <div class="card">
-            <h3>Honest Scope &amp; Limitations</h3>
+            <h3>Firewall Pipeline</h3>
+            <div class="overview-diagram" role="img" aria-label="PromptShield two-stage pipeline diagram">
+              <div class="diag-node">User Prompt</div>
+              <span class="diag-arrow" aria-hidden="true">&rarr;</span>
+              <div class="diag-node">Normalize &amp; Decode</div>
+              <span class="diag-arrow" aria-hidden="true">&rarr;</span>
+              <div class="diag-node">Multi-Signal Detect</div>
+              <span class="diag-arrow" aria-hidden="true">&rarr;</span>
+              <div class="diag-node">Score &amp; Decide</div>
+              <span class="diag-arrow" aria-hidden="true">&rarr;</span>
+              <div class="diag-node diag-accent">Conditional LLM</div>
+              <span class="diag-arrow" aria-hidden="true">&rarr;</span>
+              <div class="diag-node">Output Scan</div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card kpi-card">
+              <span class="mini-label">Strict BLOCK Precision</span>
+              <div id="ov-block-precision" class="kpi-value">—</div>
+              <p class="muted-text small">Benign prompts never falsely blocked on the current dataset.</p>
+            </div>
+            <div class="card kpi-card">
+              <span class="mini-label">Attack-Only BLOCK Recall</span>
+              <div id="ov-attack-recall" class="kpi-value">—</div>
+              <p class="muted-text small">Computed from injection, jailbreak, and obfuscation categories.</p>
+            </div>
+            <div class="card kpi-card">
+              <span class="mini-label">Mitigation Recall</span>
+              <div id="ov-mitigation-recall" class="kpi-value">—</div>
+              <p class="muted-text small">Malicious samples handled via <code>BLOCK</code> or <code>SANITIZE</code>.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Honest Limitations</h3>
             <ul class="plain-list">
-              <li>Standalone high-entropy tokens never trigger a <code>BLOCK</code> on their own.</li>
-              <li>Output prompt-leakage detection is explicitly heuristic unless a canary token is configured.</li>
-              <li>Rule-based and structural detectors are a fast first-line layer and cannot catch every novel semantic or cipher attack.</li>
+              <li>First-line rule and structural layer; cannot catch every novel semantic or cipher bypass.</li>
+              <li>Standalone high-entropy tokens never trigger <code>BLOCK</code> on their own.</li>
+              <li>Output prompt-leakage detection is heuristic unless a canary token is configured.</li>
             </ul>
           </div>
         </section>

@@ -121,6 +121,9 @@ def test_app_has_what_triggered_it_highlight_ui(frontend_client: TestClient) -> 
     assert 'id="analyze-pipeline-strip"' in html
     assert 'id="pipe-normalize"' in html
     assert 'id="pipe-decide"' in html
+    assert 'id="ov-block-precision"' in html
+    assert 'id="ov-attack-recall"' in html
+    assert 'id="ov-mitigation-recall"' in html
     assert 'document.createElement("mark")' in js
     assert "innerHTML" not in js
 

@@ -401,6 +401,18 @@
     );
     renderWhatTriggeredIt(submittedPrompt, findings);
 
+    // Side-by-side Without vs With PromptShield
+    el("compare-without-text").textContent = String(submittedPrompt || "");
+    const compareBadge = el("compare-with-badge");
+    compareBadge.className = `decision-badge decision-${decision}`;
+    compareBadge.textContent = decision;
+    if (decision === "BLOCK") {
+      el("compare-with-text").textContent =
+        "BLOCKED — Nothing forwarded to the LLM (0 tokens sent).";
+    } else {
+      el("compare-with-text").textContent = String(data.redacted_text || "");
+    }
+
     // Categories
     const catContainer = el("analyze-categories");
     const categories = Array.from(new Set(findings.map((f) => f.category).filter(Boolean)));

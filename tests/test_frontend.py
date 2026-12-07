@@ -115,6 +115,9 @@ def test_app_has_what_triggered_it_highlight_ui(frontend_client: TestClient) -> 
     js = frontend_client.get("/static/app.js").text
     assert 'id="analyze-triggers-wrap"' in html
     assert 'id="analyze-highlighted-prompt"' in html
+    assert 'id="analyze-compare-wrap"' in html
+    assert 'id="compare-without-text"' in html
+    assert 'id="compare-with-text"' in html
     assert 'document.createElement("mark")' in js
     assert "innerHTML" not in js
 

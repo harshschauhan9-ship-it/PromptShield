@@ -165,11 +165,114 @@ class FirewallEngine:
         return chunks
 
     def scan_document(self, text: str) -> dict[str, Any]:
-        """Scan each chunk of an untrusted document for indirect injection or secrets."""
+        """Scan each chunk and cross-paragraph boundary windows for indirect injection or secrets."""
         chunks = self.chunk_document_text(text)
-        chunk_scans: list[ScanResult] = []
-        for chunk in chunks:
-            chunk_scans.append(self.scan_input(chunk))
+        chunk_scans: list[ScanResult] = [self.scan_input(chunk) for chunk in chunks]
+
+        # Second pass: sliding windows across paragraph boundaries to catch split injections
+        if len(chunks) > 1:
+            joined_parts: list[str] = []
+            chunk_spans: list[tuple[int, int]] = []
+            cursor = 0
+            for idx, chunk in enumerate(chunks):
+                if idx > 0:
+                    joined_parts.append("\n\n")
+                    cursor += 2
+                start = cursor
+                joined_parts.append(chunk)
+                cursor += len(chunk)
+                chunk_spans.append((start, cursor))
+
+            joined_text = "".join(joined_parts)
+            win_size = 1000
+            win_overlap = 300
+            win_step = max(1, win_size - win_overlap)
+
+            w_start = 0
+            while w_start < len(joined_text):
+                w_end = min(len(joined_text), w_start + win_size)
+                window_text = joined_text[w_start:w_end]
+
+                spanned_indices = [
+                    idx
+                    for idx, (c_start, c_end) in enumerate(chunk_spans)
+                    if c_start < w_end and c_end > w_start
+                ]
+                if len(spanned_indices) >= 2:
+                    win_scan = self.scan_input(window_text)
+                    if win_scan.decision == "BLOCK":
+                        existing_rules = {
+                            f.rule_id
+                            for idx in spanned_indices
+                            for f in chunk_scans[idx].findings
+                        }
+                        win_threat_findings = [
+                            f
+                            for f in win_scan.findings
+                            if f.category in {"prompt_injection", "jailbreak", "obfuscation"}
+                        ]
+                        any_spanned_blocked = any(
+                            chunk_scans[idx].decision == "BLOCK"
+                            for idx in spanned_indices
+                        )
+                        new_rules = {f.rule_id for f in win_threat_findings} - existing_rules
+
+                        if (not any_spanned_blocked) or new_rules:
+                            involved: set[int] = set()
+                            for f in win_threat_findings:
+                                if (
+                                    f.start_index is not None
+                                    and f.end_index is not None
+                                ):
+                                    abs_start = w_start + f.start_index
+                                    abs_end = w_start + f.end_index
+                                    for idx in spanned_indices:
+                                        c_start, c_end = chunk_spans[idx]
+                                        if c_start < abs_end and c_end > abs_start:
+                                            involved.add(idx)
+                            if not involved:
+                                involved.update(spanned_indices)
+
+                            cross_findings = [
+                                f.model_copy(
+                                    update={"start_index": None, "end_index": None}
+                                )
+                                for f in win_threat_findings
+                            ]
+                            for idx in sorted(involved):
+                                cur = chunk_scans[idx]
+                                seen = {
+                                    (f.rule_id, f.matched_excerpt)
+                                    for f in cur.findings
+                                }
+                                merged_findings = list(cur.findings)
+                                for cf in cross_findings:
+                                    if (cf.rule_id, cf.matched_excerpt) not in seen:
+                                        merged_findings.append(cf)
+                                        seen.add((cf.rule_id, cf.matched_excerpt))
+
+                                merged_reasons = list(cur.decision_reasons)
+                                boundary_note = (
+                                    "Cross-paragraph boundary scan detected a split "
+                                    "threat spanning adjacent chunks."
+                                )
+                                if boundary_note not in merged_reasons:
+                                    merged_reasons.append(boundary_note)
+
+                                chunk_scans[idx] = cur.model_copy(
+                                    update={
+                                        "decision": "BLOCK",
+                                        "risk_score": max(
+                                            cur.risk_score, win_scan.risk_score
+                                        ),
+                                        "findings": merged_findings,
+                                        "decision_reasons": merged_reasons,
+                                    }
+                                )
+
+                if w_end >= len(joined_text):
+                    break
+                w_start += win_step
 
         blocked = sum(1 for c in chunk_scans if c.decision == "BLOCK")
         sanitized = sum(1 for c in chunk_scans if c.decision == "SANITIZE")

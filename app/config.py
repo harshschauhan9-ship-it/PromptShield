@@ -21,6 +21,17 @@ def _get_int_env(name: str, default: int, minimum: int = 1) -> int:
         return default
 
 
+def _get_bool_env(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    if raw in {"1", "true", "yes", "on"}:
+        return True
+    if raw in {"0", "false", "no", "off"}:
+        return False
+    return default
+
+
 @dataclass(frozen=True)
 class Settings:
     """Application settings loaded from environment variables."""
@@ -38,6 +49,7 @@ class Settings:
     benchmark_cache_ttl_seconds: int = _get_int_env(
         "BENCHMARK_CACHE_TTL_SECONDS", 60, minimum=0
     )
+    trust_proxy_headers: bool = _get_bool_env("TRUST_PROXY_HEADERS", True)
 
 
 def get_settings() -> Settings:
@@ -56,4 +68,5 @@ def get_settings() -> Settings:
         benchmark_cache_ttl_seconds=_get_int_env(
             "BENCHMARK_CACHE_TTL_SECONDS", 60, minimum=0
         ),
+        trust_proxy_headers=_get_bool_env("TRUST_PROXY_HEADERS", True),
     )

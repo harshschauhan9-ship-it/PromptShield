@@ -10,15 +10,21 @@ from typing import Any, Callable
 from fastapi import Request
 
 
-def extract_client_ip(request: Request) -> str:
-    """Safely extract client IP, validating X-Forwarded-For if present behind a proxy."""
-    forwarded_for = request.headers.get("x-forwarded-for", "").strip()
-    if forwarded_for:
-        first_hop = forwarded_for.split(",")[0].strip()
-        try:
-            return str(ipaddress.ip_address(first_hop))
-        except ValueError:
-            pass
+def extract_client_ip(
+    request: Request, trust_proxy_headers: bool = True
+) -> str:
+    """Safely extract client IP; uses the LAST valid X-Forwarded-For IP when trusted."""
+    if trust_proxy_headers:
+        forwarded_for = request.headers.get("x-forwarded-for", "").strip()
+        if forwarded_for:
+            for candidate in reversed(forwarded_for.split(",")):
+                cleaned = candidate.strip()
+                if not cleaned:
+                    continue
+                try:
+                    return str(ipaddress.ip_address(cleaned))
+                except ValueError:
+                    continue
 
     if request.client and request.client.host:
         return request.client.host

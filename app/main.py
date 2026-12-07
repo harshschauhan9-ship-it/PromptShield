@@ -123,9 +123,12 @@ def get_benchmark_cache() -> BenchmarkCache:
 def enforce_rate_limit(
     request: Request,
     limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
+    settings: Settings = Depends(get_app_settings),
 ) -> None:
     """Enforce per-IP rate limiting on expensive or abuse-prone endpoints."""
-    client_ip = extract_client_ip(request)
+    client_ip = extract_client_ip(
+        request, trust_proxy_headers=settings.trust_proxy_headers
+    )
     allowed, retry_after = limiter.check_and_record(client_ip)
     if not allowed:
         raise HTTPException(

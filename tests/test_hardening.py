@@ -25,6 +25,7 @@ def test_default_hardening_settings() -> None:
     assert settings.rate_limit_requests == 20
     assert settings.rate_limit_window_seconds == 60
     assert settings.benchmark_cache_ttl_seconds == 60
+    assert settings.trust_proxy_headers is True
 
 
 def test_rate_limiter_returns_429_and_recovers_after_window(tmp_path: Path) -> None:
@@ -185,10 +186,79 @@ def test_logs_cap_at_50_and_admin_token_behavior(tmp_path: Path) -> None:
             bad_hdr = client.get("/api/logs", headers={"X-Admin-Token": "wrong"})
             assert bad_hdr.status_code == 401
 
+            # Good header works after window
             good_hdr = client.get(
                 "/api/logs", headers={"X-Admin-Token": "test-admin-secret"}
             )
             assert good_hdr.status_code == 200
             assert good_hdr.json()["count"] == 50
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_spoofed_leftmost_xff_does_not_bypass_rate_limit(tmp_path: Path) -> None:
+    limiter = InMemoryRateLimiter(max_requests=2, window_seconds=60)
+    db_file = tmp_path / "xff_spoof.db"
+    logger = SecurityLogger(db_path=str(db_file))
+    engine = FirewallEngine()
+    settings = Settings(db_path=str(db_file), trust_proxy_headers=True)
+
+    app.dependency_overrides[get_app_settings] = lambda: settings
+    app.dependency_overrides[get_engine] = lambda: engine
+    app.dependency_overrides[get_security_logger] = lambda: logger
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+
+    try:
+        with TestClient(app) as client:
+            # Attacker varies the leftmost spoofed IP while proxy appends real IP at end
+            r1 = client.post(
+                "/api/analyze",
+                json={"prompt": "Test 1"},
+                headers={"X-Forwarded-For": "1.1.1.1, 198.51.100.77"},
+            )
+            r2 = client.post(
+                "/api/analyze",
+                json={"prompt": "Test 2"},
+                headers={"X-Forwarded-For": "2.2.2.2, 198.51.100.77"},
+            )
+            r3 = client.post(
+                "/api/analyze",
+                json={"prompt": "Test 3"},
+                headers={"X-Forwarded-For": "3.3.3.3, 198.51.100.77"},
+            )
+            assert r1.status_code == 200
+            assert r2.status_code == 200
+            assert r3.status_code == 429
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_trust_proxy_headers_false_uses_direct_client_ip(tmp_path: Path) -> None:
+    limiter = InMemoryRateLimiter(max_requests=1, window_seconds=60)
+    db_file = tmp_path / "xff_untrusted.db"
+    logger = SecurityLogger(db_path=str(db_file))
+    engine = FirewallEngine()
+    settings = Settings(db_path=str(db_file), trust_proxy_headers=False)
+
+    app.dependency_overrides[get_app_settings] = lambda: settings
+    app.dependency_overrides[get_engine] = lambda: engine
+    app.dependency_overrides[get_security_logger] = lambda: logger
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+
+    try:
+        with TestClient(app) as client:
+            r1 = client.post(
+                "/api/analyze",
+                json={"prompt": "First direct request"},
+                headers={"X-Forwarded-For": "203.0.113.10"},
+            )
+            # Even with a different X-Forwarded-For IP, direct client host is rate-limited
+            r2 = client.post(
+                "/api/analyze",
+                json={"prompt": "Second direct request"},
+                headers={"X-Forwarded-For": "203.0.113.99"},
+            )
+            assert r1.status_code == 200
+            assert r2.status_code == 429
     finally:
         app.dependency_overrides.clear()

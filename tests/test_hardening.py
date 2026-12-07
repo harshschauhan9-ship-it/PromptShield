@@ -293,6 +293,10 @@ def test_whitespace_only_inputs_rejected_with_422(tmp_path: Path) -> None:
                 assert r_analyze.status_code == 422
                 assert r_chat.status_code == 422
                 assert r_doc.status_code == 422
+
+            valid_padded = client.post("/api/analyze", json={"prompt": "  What is TLS?  "})
+            assert valid_padded.status_code == 200
+            assert valid_padded.json()["decision"] == "ALLOW"
     finally:
         app.dependency_overrides.clear()
 

@@ -110,9 +110,9 @@ All configuration is optional; defaults allow running immediately in demo mode w
 | `LLM_API_KEY` | `""` | Optional API key for live OpenAI-compatible `/chat/completions` forwarding. Uses Demo Fallback Mode when unset. |
 | `LLM_API_BASE` | `https://api.openai.com/v1` | Base URL for the OpenAI-compatible LLM endpoint. |
 | `LLM_MODEL` | `gpt-4o-mini` | Model name sent to the external LLM endpoint. |
-| `PROMPTSHIELD_CANARY` | `""` | Optional canary token for deterministic output prompt-leakage detection. |
+| `PROMPTSHIELD_CANARY` | `""` | Optional canary token injected by `LLMClient` inside a separated `system` message in live LLM mode for deterministic `OUT_CANARY_LEAK` output detection. |
 | `PROMPTSHIELD_DB_PATH` | `promptshield.db` | File path for the SQLite privacy-safe event log database (`/tmp/promptshield.db` in `render.yaml`). |
-| `ADMIN_TOKEN` | `""` | Optional token required in `X-Admin-Token` header for `GET /api/logs`. Leave empty for public demo access. |
+| `ADMIN_TOKEN` | `""` | Token required in `X-Admin-Token` header for `GET /api/logs`. Leave empty only for local/trusted demos; strongly recommended for public deployments. |
 | `RATE_LIMIT_REQUESTS` | `20` | Maximum requests allowed per IP window on `/api/analyze` and `/api/chat`. |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds. |
 | `TRUST_PROXY_HEADERS` | `false` | Set `true` behind a trusted single reverse proxy (enabled in `render.yaml`) to read the last valid IP in `X-Forwarded-For`; keep `false` when exposed directly. |
@@ -137,7 +137,8 @@ This repository includes `render.yaml` and `.python-version` (`3.12.8`) for sing
    - `LLM_API_KEY` *(optional — leave unset to run in clearly labelled Demo Fallback Mode)*
    - `LLM_API_BASE` *(optional — defaults to `https://api.openai.com/v1`)*
    - `LLM_MODEL` *(optional — defaults to `gpt-4o-mini`)*
-   - `ADMIN_TOKEN` *(optional — set a secret string to require `X-Admin-Token` on `GET /api/logs`, or leave blank for open demo access)*
+   - `PROMPTSHIELD_CANARY` *(optional — when set with live LLM mode, injected by `LLMClient` inside a separated `system` message as a confidential verification token and monitored by Stage 2 output scanning for `OUT_CANARY_LEAK`)*
+   - `ADMIN_TOKEN` *(strongly recommended for any public deployment: set a random secret so `GET /api/logs` requires `X-Admin-Token`; leave blank only for local development/trusted demo environments so cross-user prompt previews are not exposed publicly)*
 5. Deploy and verify `GET /api/health` returns `{"status": "ok", ...}` and `/` loads the Attack Arena dashboard.
 
 > **Free-Tier Operational Notes:**
@@ -178,7 +179,7 @@ Open the Attack Arena dashboard and try these five checks:
 
 `POST /api/scan-document` splits untrusted documents by paragraph boundaries (and windows paragraphs exceeding `1000` characters with `120`-character overlap), scans every chunk using the existing `FirewallEngine` without invoking any LLM, and returns per-chunk decisions, risk scores, matched rules, spans, and an overall verdict (`BLOCK` > `SANITIZE` > `ALLOW`). Only redacted summaries are logged.
 
-**Limitation:** Document scanning reuses the exact existing PromptShield rule set and thresholds—no new semantic or HTML-rendering detectors are added. Indirect instructions phrased without recognizable rule signals, or split across separate short paragraphs in a way that breaks a single pattern, will not be caught.
+**Limitation:** Document scanning reuses the exact existing PromptShield rule set and thresholds—no new semantic or HTML-rendering detectors are added. Indirect instructions phrased without recognizable rule signals, or split across non-adjacent paragraphs beyond adjacent-pair windows in a way that breaks a single pattern, will not be caught.
 
 **How to test it:**
 1. Open the **Scan a Document** tab in the sidebar.

@@ -89,6 +89,7 @@ def _cached_llm_client() -> LLMClient:
         api_key=settings.llm_api_key,
         api_base=settings.llm_api_base,
         model=settings.llm_model,
+        canary_token=settings.canary_token,
     )
 
 

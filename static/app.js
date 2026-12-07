@@ -13,26 +13,31 @@
 
   const VIEW_META = {
     overview: {
+      docTitle: "PromptShield — Overview",
       title: "PROMPTSHIELD — OVERVIEW",
       subtitle:
         "Two-stage LLM firewall architecture: deterministic multi-signal scanning, redaction, and measurable evaluation.",
     },
     arena: {
+      docTitle: "PromptShield — Attack Arena",
       title: "PROMPTSHIELD — ATTACK ARENA",
       subtitle:
         "Test prompts against the two-stage LLM firewall to inspect risk scores, redactions, and enforcement.",
     },
     benchmark: {
+      docTitle: "PromptShield — Benchmark",
       title: "PROMPTSHIELD — RED-TEAM BENCHMARK",
       subtitle:
         "Live evaluation of the FirewallEngine against the local labeled red-team dataset.",
     },
     logs: {
+      docTitle: "PromptShield — Security Logs",
       title: "PROMPTSHIELD — SECURITY LOGS",
       subtitle:
         "Privacy-safe SQLite audit trail. All sensitive values are redacted before storage.",
     },
     status: {
+      docTitle: "PromptShield — System Status",
       title: "PROMPTSHIELD — SYSTEM STATUS",
       subtitle:
         "Live backend health and configuration indicators without exposing secrets or environment values.",
@@ -128,7 +133,7 @@
     if (!forceRefresh && cachedBenchmarkData) {
       return cachedBenchmarkData;
     }
-    if (!forceRefresh && benchmarkInFlight) {
+    if (benchmarkInFlight) {
       return benchmarkInFlight;
     }
     benchmarkInFlight = apiFetch("/api/benchmark")
@@ -186,6 +191,7 @@
       setVisible(el(`view-${name}`), name === viewName);
     });
 
+    document.title = VIEW_META[viewName].docTitle;
     el("page-title").textContent = VIEW_META[viewName].title;
     el("page-subtitle").textContent = VIEW_META[viewName].subtitle;
 

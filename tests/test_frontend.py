@@ -47,6 +47,7 @@ def test_root_returns_200_and_five_nav_sections(frontend_client: TestClient) -> 
     assert "PROMPTSHIELD — ATTACK ARENA" in html
     assert 'class="nav-item active" data-view="arena"' in html
     assert 'id="analyze-btn"' in html
+    assert 'id="analyze-verdict-summary"' in html
     assert "Analyze Prompt" in html
     for view_key, label in [
         ("overview", "Overview"),

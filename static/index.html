@@ -206,22 +206,27 @@
                 </div>
 
                 <div id="analyze-results" class="hidden">
-                  <div id="analyze-decision-banner" class="verdict-banner">
-                    <div>
-                      <div class="verdict-caption">Firewall Decision</div>
-                      <div class="verdict-row">
-                        <span id="analyze-decision-badge" class="decision-badge">ALLOW</span>
-                        <span id="analyze-latency" class="meta-chip">0.0 ms</span>
-                        <span id="analyze-obfuscation" class="meta-chip hidden">Obfuscation Detected</span>
+                  <div id="analyze-decision-banner" class="verdict-banner verdict-card">
+                    <div class="verdict-top">
+                      <div>
+                        <div class="verdict-caption">Firewall Verdict</div>
+                        <div class="verdict-row">
+                          <span id="analyze-decision-badge" class="decision-badge decision-lg">ALLOW</span>
+                          <span id="analyze-latency" class="meta-chip">0.0 ms</span>
+                          <span id="analyze-obfuscation" class="meta-chip hidden">Obfuscation Detected</span>
+                        </div>
+                      </div>
+                      <div class="score-box verdict-score-box">
+                        <div class="verdict-caption">Risk Score</div>
+                        <div class="score-value-lg">
+                          <span id="analyze-risk-score">0</span><span class="score-denom"> / 100</span>
+                        </div>
+                        <div class="risk-track">
+                          <div id="analyze-risk-bar" class="risk-fill"></div>
+                        </div>
                       </div>
                     </div>
-                    <div class="score-box">
-                      <div class="verdict-caption">Risk Score</div>
-                      <div class="score-value"><span id="analyze-risk-score">0</span> / 100</div>
-                      <div class="risk-track">
-                        <div id="analyze-risk-bar" class="risk-fill"></div>
-                      </div>
-                    </div>
+                    <p id="analyze-verdict-summary" class="verdict-summary-sentence"></p>
                   </div>
 
                   <div class="result-block">

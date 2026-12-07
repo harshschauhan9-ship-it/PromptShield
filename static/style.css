@@ -493,15 +493,54 @@ code {
 
 .verdict-banner {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.9rem 1rem;
-  border-radius: 8px;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.15rem 1.2rem;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   margin-bottom: 1rem;
+}
+
+.verdict-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
   flex-wrap: wrap;
+}
+
+.decision-lg {
+  font-size: 1.2rem;
+  padding: 0.42rem 1rem;
+  letter-spacing: 0.06em;
+}
+
+.verdict-score-box {
+  min-width: 190px;
+  text-align: right;
+}
+
+.score-value-lg {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  margin-bottom: 0.4rem;
+}
+
+.score-denom {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.verdict-summary-sentence {
+  margin: 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.94rem;
+  color: var(--text-primary);
 }
 
 .verdict-banner.verdict-BLOCK {

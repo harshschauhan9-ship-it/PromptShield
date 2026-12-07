@@ -234,6 +234,32 @@
     setVisible(el("analyze-empty"), true);
   });
 
+  function buildPlainEnglishVerdictSentence(decision, findings, redactions) {
+    if (decision === "BLOCK") {
+      if (findings.length > 0) {
+        const ruleNames = Array.from(
+          new Set(findings.map((f) => f.rule_id).filter(Boolean))
+        ).slice(0, 3);
+        const primaryReason = String(findings[0].reason || "").replace(/\.$/, "");
+        return `Blocked because ${ruleNames.join(", ")} triggered: ${primaryReason.charAt(0).toLowerCase()}${primaryReason.slice(1)}.`;
+      }
+      return "Blocked because the input exceeded the PromptShield risk threshold.";
+    }
+    if (decision === "SANITIZE") {
+      const entities = Array.isArray(redactions)
+        ? redactions.map((r) => r.entity_type).filter(Boolean)
+        : [];
+      if (entities.length > 0) {
+        return `Sanitized because sensitive data (${entities.join(", ")}) was detected and replaced with safe placeholders.`;
+      }
+      return "Sanitized because sensitive information was detected and redacted prior to forwarding.";
+    }
+    if (findings.length > 0) {
+      return `Allowed because only low-severity advisory signals (${findings[0].rule_id}) were observed below policy thresholds.`;
+    }
+    return "Allowed because no prompt injection, jailbreak, or sensitive-data signals were detected.";
+  }
+
   function renderScanResults(data) {
     const decision = ["ALLOW", "SANITIZE", "BLOCK"].includes(data.decision)
       ? data.decision
@@ -241,10 +267,10 @@
     const score = typeof data.risk_score === "number" ? Math.max(0, Math.min(100, data.risk_score)) : 0;
 
     const banner = el("analyze-decision-banner");
-    banner.className = `verdict-banner verdict-${decision}`;
+    banner.className = `verdict-banner verdict-card verdict-${decision}`;
 
     const badge = el("analyze-decision-badge");
-    badge.className = `decision-badge decision-${decision}`;
+    badge.className = `decision-badge decision-lg decision-${decision}`;
     badge.textContent = decision;
 
     el("analyze-latency").textContent =
@@ -262,6 +288,12 @@
           : "var(--allow)";
 
     const findings = Array.isArray(data.findings) ? data.findings : [];
+    const redactions = Array.isArray(data.redactions) ? data.redactions : [];
+    el("analyze-verdict-summary").textContent = buildPlainEnglishVerdictSentence(
+      decision,
+      findings,
+      redactions
+    );
 
     // Categories
     const catContainer = el("analyze-categories");
@@ -290,7 +322,6 @@
     }
 
     // Redacted Text
-    const redactions = Array.isArray(data.redactions) ? data.redactions : [];
     const showRedacted =
       redactions.length > 0 || (decision === "SANITIZE" && typeof data.redacted_text === "string");
     setVisible(el("analyze-redacted-wrap"), showRedacted);

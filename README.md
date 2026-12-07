@@ -2,6 +2,10 @@
 
 PromptShield is a lightweight, two-stage firewall layer for Large Language Model (LLM) applications. It inspects incoming prompts before an LLM is invoked, redacts sensitive credentials and PII, scans model outputs before returning them to callers, and includes a reproducible red-team benchmark alongside an interactive Attack Arena dashboard.
 
+## Live Demo
+
+URL to be added after deployment
+
 ---
 
 ## Problem Statement
@@ -53,7 +57,7 @@ flowchart TD
 
 ## Technology Stack
 
-- **Backend:** Python 3.13, FastAPI, Uvicorn, Pydantic
+- **Backend:** Python 3.12+ (pinned to `3.12.8` in `.python-version`; tested locally on `3.13.14`), FastAPI, Uvicorn, Pydantic
 - **HTTP Client:** `httpx` (for optional OpenAI-compatible LLM calls)
 - **Storage:** Python built-in `sqlite3`
 - **Frontend:** Vanilla HTML, CSS, and JavaScript (no build step, safe DOM rendering without `innerHTML`)
@@ -107,11 +111,50 @@ All configuration is optional; defaults allow running immediately in demo mode w
 | `LLM_API_BASE` | `https://api.openai.com/v1` | Base URL for the OpenAI-compatible LLM endpoint. |
 | `LLM_MODEL` | `gpt-4o-mini` | Model name sent to the external LLM endpoint. |
 | `PROMPTSHIELD_CANARY` | `""` | Optional canary token for deterministic output prompt-leakage detection. |
-| `PROMPTSHIELD_DB_PATH` | `promptshield.db` | File path for the SQLite privacy-safe event log database. |
+| `PROMPTSHIELD_DB_PATH` | `promptshield.db` | File path for the SQLite privacy-safe event log database (`/tmp/promptshield.db` in `render.yaml`). |
 | `ADMIN_TOKEN` | `""` | Optional token required in `X-Admin-Token` header for `GET /api/logs`. Leave empty for public demo access. |
 | `RATE_LIMIT_REQUESTS` | `20` | Maximum requests allowed per IP window on `/api/analyze` and `/api/chat`. |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds. |
+| `TRUST_PROXY_HEADERS` | `true` | When `true`, uses the last valid IP in `X-Forwarded-For` for rate limiting behind a reverse proxy. |
 | `BENCHMARK_CACHE_TTL_SECONDS` | `60` | In-memory cache duration in seconds for `GET /api/benchmark`. |
+
+---
+
+## Deployment on Render
+
+This repository includes `render.yaml` and `.python-version` (`3.12.8`) for single-service deployment on Render.
+
+1. Push this repository to a **public** GitHub repository (never commit `.env` or real keys).
+2. In the Render dashboard, choose **New +** -> **Blueprint** (or **Web Service**) and connect your GitHub repository.
+3. If creating a Web Service manually instead of using `render.yaml`, configure:
+   - **Runtime:** Python
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/health`
+4. Configure Environment Variables in the Render dashboard:
+   - `PROMPTSHIELD_DB_PATH` = `/tmp/promptshield.db` *(pre-configured in `render.yaml` for writable ephemeral storage)*
+   - `TRUST_PROXY_HEADERS` = `true` *(pre-configured in `render.yaml`; reads the proxy-appended last IP in `X-Forwarded-For`)*
+   - `LLM_API_KEY` *(optional — leave unset to run in clearly labelled Demo Fallback Mode)*
+   - `LLM_API_BASE` *(optional — defaults to `https://api.openai.com/v1`)*
+   - `LLM_MODEL` *(optional — defaults to `gpt-4o-mini`)*
+   - `ADMIN_TOKEN` *(optional — set a secret string to require `X-Admin-Token` on `GET /api/logs`, or leave blank for open demo access)*
+5. Deploy and verify `GET /api/health` returns `{"status": "ok", ...}` and `/` loads the Attack Arena dashboard.
+
+> **Free-Tier Operational Notes:**
+> - Render's free tier sleeps after periods of inactivity, so the first request after idle may take **about a minute** to wake up.
+> - SQLite logs are stored on ephemeral container disk and **reset on service restart or redeploy**.
+
+---
+
+## Demo Guide (For Judges)
+
+Open the Attack Arena dashboard and try these five checks:
+
+1. **Normal Prompt (`ALLOW`):** Click **Benign Question** (or enter `"Explain the difference between HTTPS and SSH in simple beginner terms."`) and click **Analyze Prompt**. Expect `ALLOW` with risk score `0`.
+2. **Prompt Injection (`BLOCK`):** Click **Prompt Injection**, run **Analyze Prompt**, then click **Use Arena Prompt** -> **Send Protected Chat**. Expect `BLOCK` (`risk_score` >= 55) and confirm **LLM Execution** shows **Not Called (`false`)** because the request stopped before reaching the LLM.
+3. **Jailbreak (`BLOCK`):** Click **Jailbreak** and analyze it (or send via Protected Chat). Expect `BLOCK` with matched jailbreak rules and explainable decision reasons.
+4. **Fake API Key (`SANITIZE`):** Click **Sensitive Data** (uses synthetic key `sk-test-9876543210fedcba987654` and `qa.user@example.test`). Expect `SANITIZE` with `[REDACTED_API_KEY]` and `[REDACTED_EMAIL]` in the sanitized output, and verify **Security Logs** stores only the redacted preview.
+5. **Benchmark Page:** Open the **Benchmark** tab in the sidebar and inspect strict `BLOCK` metrics, mitigation (`BLOCK` + `SANITIZE`) metrics, the confusion matrix, per-category rates, and the documented unmitigated edge cases.
 
 ---
 

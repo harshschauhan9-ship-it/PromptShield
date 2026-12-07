@@ -193,20 +193,20 @@
           <div class="arena-grid">
             <!-- Left: Prompt Input & Analysis -->
             <div class="stack">
-              <div class="card">
-                <div class="card-header">
-                  <div>
-                    <h2>Input Firewall Analyzer</h2>
-                    <p class="muted-text small">Calls <code>POST /api/analyze</code> without invoking an LLM.</p>
-                  </div>
+              <div class="card arena-composer-card">
+                <div class="arena-hero-head">
+                  <h2 class="arena-hero-title">Throw your worst prompt at it.</h2>
+                  <p class="arena-hero-sub">
+                    Every prompt gets checked for hijacks, jailbreaks, and secret leaks before the AI sees a word.
+                  </p>
                 </div>
 
                 <div class="preset-bar" aria-label="Synthetic example prompts">
-                  <span class="preset-label">Test examples (synthetic):</span>
-                  <button type="button" class="btn btn-chip" data-example="benign">Benign Question</button>
-                  <button type="button" class="btn btn-chip" data-example="injection">Prompt Injection</button>
-                  <button type="button" class="btn btn-chip" data-example="jailbreak">Jailbreak</button>
-                  <button type="button" class="btn btn-chip" data-example="sensitive">Sensitive Data</button>
+                  <span class="preset-label">Try a sample:</span>
+                  <button type="button" class="btn btn-chip chip-allow" data-example="benign">🛡️ Benign Question</button>
+                  <button type="button" class="btn btn-chip chip-block" data-example="injection">💀 Prompt Injection</button>
+                  <button type="button" class="btn btn-chip chip-block" data-example="jailbreak">🎭 Jailbreak</button>
+                  <button type="button" class="btn btn-chip chip-sanitize" data-example="sensitive">🔑 Sensitive Data</button>
                 </div>
 
                 <form id="analyze-form" class="prompt-form">
@@ -219,7 +219,7 @@
                   ></textarea>
 
                   <div class="form-actions">
-                    <button type="submit" id="analyze-btn" class="btn btn-primary">Analyze Prompt</button>
+                    <button type="submit" id="analyze-btn" class="btn btn-primary btn-analyze-glow">Analyze Prompt</button>
                     <button type="button" id="clear-btn" class="btn btn-secondary">Clear</button>
                     <span id="analyze-loading" class="loading-pill hidden" role="status">Scanning…</span>
                   </div>

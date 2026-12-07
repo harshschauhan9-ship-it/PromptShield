@@ -12,6 +12,7 @@ from app.firewall.redactor import (
     find_sensitive_matches,
     find_standalone_high_entropy_spans,
     mask_secret,
+    redact_text,
 )
 from app.models import Finding
 
@@ -178,8 +179,9 @@ _OUTPUT_LEAK_HEURISTICS: list[dict] = [
 
 
 def _safe_excerpt(match_text: str) -> str:
-    """Return a concise, non-sensitive excerpt for explainability."""
-    collapsed = " ".join(match_text.split())
+    """Return a concise, redacted excerpt so raw secrets never appear in findings."""
+    redacted, _ = redact_text(match_text)
+    collapsed = " ".join(redacted.split())
     if len(collapsed) <= 60:
         return collapsed
     return collapsed[:57] + "..."

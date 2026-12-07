@@ -3,8 +3,8 @@
 PromptShield is a lightweight, two-stage firewall layer for Large Language Model (LLM) applications. It inspects incoming prompts before an LLM is invoked, redacts sensitive credentials and PII, scans model outputs before returning them to callers, and includes a reproducible red-team benchmark alongside an interactive Attack Arena dashboard.
 
 ## Live Demo
+https://github.com/harshschauhan9-ship-it/PromptShield.
 
-URL to be added after deployment
 
 ---
 

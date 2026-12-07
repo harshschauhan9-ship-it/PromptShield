@@ -654,12 +654,12 @@ code {
 .verdict-banner {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.15rem 1.2rem;
-  border-radius: 10px;
+  gap: 0.9rem;
+  padding: 1.45rem 1.5rem;
+  border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
-  margin-bottom: 1rem;
+  margin-bottom: 1.15rem;
 }
 
 .verdict-top {
@@ -671,22 +671,24 @@ code {
 }
 
 .decision-lg {
-  font-size: 1.2rem;
-  padding: 0.42rem 1rem;
+  font-size: 1.75rem;
+  padding: 0.55rem 1.35rem;
+  border-radius: 12px;
   letter-spacing: 0.06em;
+  font-weight: 800;
 }
 
 .verdict-score-box {
-  min-width: 190px;
+  min-width: 210px;
   text-align: right;
 }
 
 .score-value-lg {
-  font-size: 2rem;
-  line-height: 1.1;
+  font-size: 2.55rem;
+  line-height: 1.05;
   font-weight: 800;
   font-family: var(--font-mono);
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
 }
 
 .score-denom {
@@ -726,17 +728,28 @@ code {
 }
 
 .trigger-mark {
-  padding: 0.08rem 0.22rem;
-  border-radius: 4px;
+  padding: 0.1rem 0.28rem;
+  border-radius: 5px;
   color: #ffffff;
-  background: rgba(239, 68, 68, 0.35);
-  border: 1px solid rgba(239, 68, 68, 0.6);
+  background: rgba(244, 63, 94, 0.28);
+  border-bottom: 2px solid #fb4d6a;
 }
 
 .trigger-mark.sev-mark-medium,
 .trigger-mark.sev-mark-low {
-  background: rgba(245, 158, 11, 0.3);
-  border-color: rgba(245, 158, 11, 0.6);
+  background: rgba(245, 158, 11, 0.25);
+  border-bottom: 2px solid #fbbf24;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trigger-mark {
+    animation: pulseUnderline 1.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulseUnderline {
+    from { border-bottom-color: rgba(251, 77, 106, 0.45); }
+    to { border-bottom-color: rgba(251, 77, 106, 1); }
+  }
 }
 
 .trigger-legend {
@@ -880,18 +893,54 @@ code {
 }
 
 .verdict-banner.verdict-BLOCK {
-  border-color: rgba(239, 68, 68, 0.55);
-  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(244, 63, 94, 0.65);
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.18) 0%, rgba(236, 72, 153, 0.08) 55%, rgba(15, 19, 32, 0.78) 100%);
+  box-shadow: 0 0 36px rgba(244, 63, 94, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .verdict-banner.verdict-SANITIZE {
-  border-color: rgba(245, 158, 11, 0.55);
-  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.62);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(15, 19, 32, 0.78) 100%);
+  box-shadow: 0 0 34px rgba(245, 158, 11, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .verdict-banner.verdict-ALLOW {
-  border-color: rgba(16, 185, 129, 0.45);
-  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(52, 211, 153, 0.58);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(15, 19, 32, 0.78) 100%);
+  box-shadow: 0 0 34px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .verdict-pop {
+    animation: verdictPopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .verdict-pop.verdict-BLOCK {
+    animation: verdictPopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1), blockShake 0.36s ease-in-out 0.12s;
+  }
+
+  .risk-fill {
+    transition: width 0.38s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease;
+  }
+
+  @keyframes verdictPopIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes blockShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    45% { transform: translateX(5px); }
+    70% { transform: translateX(-3px); }
+    85% { transform: translateX(2px); }
+  }
 }
 
 .verdict-caption {

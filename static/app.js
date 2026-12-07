@@ -449,6 +449,34 @@
     setVisible(wrap, true);
   }
 
+  function animateNumericValue(node, target, durationMs = 600, suffix = "") {
+    if (!node) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced || typeof requestAnimationFrame !== "function") {
+      node.textContent = `${target}${suffix}`;
+      return;
+    }
+
+    const startTime = performance.now();
+    const finalNum = Number(target) || 0;
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      node.textContent = `${Math.round(finalNum * eased)}${suffix}`;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        node.textContent = `${finalNum}${suffix}`;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
   function renderScanResults(data, submittedPrompt) {
     const decision = ["ALLOW", "SANITIZE", "BLOCK"].includes(data.decision)
       ? data.decision
@@ -457,6 +485,8 @@
 
     const banner = el("analyze-decision-banner");
     banner.className = `verdict-banner verdict-card verdict-${decision}`;
+    void banner.offsetWidth;
+    banner.classList.add("verdict-pop");
 
     const badge = el("analyze-decision-badge");
     badge.className = `decision-badge decision-lg decision-${decision}`;
@@ -466,15 +496,22 @@
       typeof data.latency_ms === "number" ? `${data.latency_ms.toFixed(3)} ms` : "—";
     setVisible(el("analyze-obfuscation"), Boolean(data.obfuscation_detected));
 
-    el("analyze-risk-score").textContent = String(score);
+    animateNumericValue(el("analyze-risk-score"), score, 600);
     const bar = el("analyze-risk-bar");
-    bar.style.width = `${score}%`;
+    bar.style.width = "0%";
     bar.style.backgroundColor =
       decision === "BLOCK"
         ? "var(--block)"
         : decision === "SANITIZE"
           ? "var(--sanitize)"
           : "var(--allow)";
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        bar.style.width = `${score}%`;
+      });
+    } else {
+      bar.style.width = `${score}%`;
+    }
 
     const findings = Array.isArray(data.findings) ? data.findings : [];
     const redactions = Array.isArray(data.redactions) ? data.redactions : [];

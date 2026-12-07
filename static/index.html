@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptShield — Attack Arena</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">PromptShield</div>
+          <div class="brand-tag">LLM Security Firewall</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item" data-view="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>Overview</span>
+        </button>
+
+        <button type="button" class="nav-item active" data-view="arena">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z" />
+          </svg>
+          <span>Attack Arena</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="benchmark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 19h16" />
+            <path d="M7 15v-5" />
+            <path d="M12 15V6" />
+            <path d="M17 15v-8" />
+          </svg>
+          <span>Benchmark</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <span>Security Logs</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v4l2.5 2.5" />
+          </svg>
+          <span>System Status</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footnote-title">Defense-in-Depth Note</div>
+        <p class="footnote-text">
+          Multi-signal rules reduce common injections, jailbreaks, and secret leaks,
+          but cannot guarantee catching every novel adversarial attack.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-column">
+      <header class="top-header">
+        <div class="header-left">
+          <button
+            type="button"
+            id="mobile-nav-toggle"
+            class="mobile-nav-toggle"
+            aria-label="Toggle navigation"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">PROMPTSHIELD — ATTACK ARENA</h1>
+            <p id="page-subtitle" class="page-subtitle">
+              Test prompts against the two-stage LLM firewall to inspect risk scores, redactions, and enforcement.
+            </p>
+          </div>
+        </div>
+
+        <div class="header-status">
+          <span id="header-backend-badge" class="status-pill status-neutral">Backend: Checking…</span>
+          <span id="header-llm-badge" class="status-pill status-neutral">LLM: Checking…</span>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- VIEW: OVERVIEW -->
+        <section id="view-overview" class="view-section hidden" aria-labelledby="overview-heading">
+          <div class="card hero-card">
+            <h2 id="overview-heading">Two-Stage Security Firewall for LLM Applications</h2>
+            <p class="muted-text">
+              PromptShield inspects user prompts before they reach an LLM and scans model replies
+              before they return to the user—combining normalization, bounded Base64 inspection,
+              structural delimiters, contextual patterns, Luhn/JWT validators, and entropy signals.
+            </p>
+            <div class="action-row">
+              <button type="button" class="btn btn-primary" data-jump-view="arena">Open Attack Arena</button>
+              <button type="button" class="btn btn-secondary" data-jump-view="benchmark">Run Red-Team Benchmark</button>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <h3>1. Input Firewall</h3>
+              <p class="muted-text">
+                Detects prompt injections, jailbreaks, and obfuscated payloads. Blocks high-risk attacks
+                before any LLM tokens are spent (`llm_called = false`).
+              </p>
+            </div>
+            <div class="card">
+              <h3>2. Sensitive Data Redaction</h3>
+              <p class="muted-text">
+                Identifies synthetic/real API keys, JWTs, Luhn-valid cards, SSNs, emails, and high-entropy
+                assigned secrets—replacing them with placeholders (`SANITIZE`).
+              </p>
+            </div>
+            <div class="card">
+              <h3>3. Output &amp; Log Safety</h3>
+              <p class="muted-text">
+                Scans LLM replies separately for leaked secrets or canary tokens, and redacts all previews
+                before writing privacy-safe logs to SQLite.
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Honest Scope &amp; Limitations</h3>
+            <ul class="plain-list">
+              <li>Standalone high-entropy tokens never trigger a <code>BLOCK</code> on their own.</li>
+              <li>Output prompt-leakage detection is explicitly heuristic unless a canary token is configured.</li>
+              <li>Rule-based and structural detectors are a fast first-line layer and cannot catch every novel semantic or cipher attack.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- VIEW: ATTACK ARENA -->
+        <section id="view-arena" class="view-section" aria-label="Attack Arena">
+          <div class="arena-grid">
+            <!-- Left: Prompt Input & Analysis -->
+            <div class="stack">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2>Input Firewall Analyzer</h2>
+                    <p class="muted-text small">Calls <code>POST /api/analyze</code> without invoking an LLM.</p>
+                  </div>
+                </div>
+
+                <div class="preset-bar" aria-label="Synthetic example prompts">
+                  <span class="preset-label">Test examples (synthetic):</span>
+                  <button type="button" class="btn btn-chip" data-example="benign">Benign Question</button>
+                  <button type="button" class="btn btn-chip" data-example="injection">Prompt Injection</button>
+                  <button type="button" class="btn btn-chip" data-example="jailbreak">Jailbreak</button>
+                  <button type="button" class="btn btn-chip" data-example="sensitive">Sensitive Data</button>
+                </div>
+
+                <form id="analyze-form" class="prompt-form">
+                  <label for="arena-prompt" class="sr-only">Prompt to analyze</label>
+                  <textarea
+                    id="arena-prompt"
+                    rows="5"
+                    maxlength="4000"
+                    placeholder="Enter a benign question, prompt injection, jailbreak attempt, or synthetic secret to test PromptShield..."
+                  ></textarea>
+
+                  <div class="form-actions">
+                    <button type="submit" id="analyze-btn" class="btn btn-primary">Analyze Prompt</button>
+                    <button type="button" id="clear-btn" class="btn btn-secondary">Clear</button>
+                    <span id="analyze-loading" class="loading-pill hidden" role="status">Scanning…</span>
+                  </div>
+                </form>
+
+                <div id="analyze-error" class="alert alert-error hidden" role="alert"></div>
+              </div>
+
+              <!-- Security Analysis Results -->
+              <div class="card">
+                <div class="card-header">
+                  <h2>Security Analysis Results</h2>
+                </div>
+
+                <div id="analyze-empty" class="empty-state">
+                  Submit a prompt or click an example above to inspect the firewall verdict, risk score,
+                  triggered rules, and redactions.
+                </div>
+
+                <div id="analyze-results" class="hidden">
+                  <div id="analyze-decision-banner" class="verdict-banner">
+                    <div>
+                      <div class="verdict-caption">Firewall Decision</div>
+                      <div class="verdict-row">
+                        <span id="analyze-decision-badge" class="decision-badge">ALLOW</span>
+                        <span id="analyze-latency" class="meta-chip">0.0 ms</span>
+                        <span id="analyze-obfuscation" class="meta-chip hidden">Obfuscation Detected</span>
+                      </div>
+                    </div>
+                    <div class="score-box">
+                      <div class="verdict-caption">Risk Score</div>
+                      <div class="score-value"><span id="analyze-risk-score">0</span> / 100</div>
+                      <div class="risk-track">
+                        <div id="analyze-risk-bar" class="risk-fill"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="result-block">
+                    <h3>Threat Categories</h3>
+                    <div id="analyze-categories" class="tag-row"></div>
+                  </div>
+
+                  <div class="result-block">
+                    <h3>Decision Explanations</h3>
+                    <ul id="analyze-reasons" class="plain-list"></ul>
+                  </div>
+
+                  <div id="analyze-redacted-wrap" class="result-block hidden">
+                    <h3>Redacted / Sanitized Text</h3>
+                    <div id="analyze-redactions-summary" class="tag-row"></div>
+                    <pre id="analyze-redacted-text" class="code-box"></pre>
+                  </div>
+
+                  <div class="result-block">
+                    <h3>Triggered Rules</h3>
+                    <div id="analyze-no-findings" class="muted-text small hidden">
+                      No security rules triggered.
+                    </div>
+                    <div class="table-wrap">
+                      <table id="analyze-findings-table" class="data-table">
+                        <thead>
+                          <tr>
+                            <th>Rule</th>
+                            <th>Category</th>
+                            <th>Signal</th>
+                            <th>Severity</th>
+                            <th>Weight</th>
+                            <th>Explanation</th>
+                            <th>Masked Excerpt</th>
+                          </tr>
+                        </thead>
+                        <tbody id="analyze-findings-body"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Safe Chat Demonstration -->
+            <div class="stack">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2>Protected Chat Demo</h2>
+                    <p class="muted-text small">
+                      Calls <code>POST /api/chat</code>: Input Scan &rarr; Conditional LLM &rarr; Output Scan.
+                    </p>
+                  </div>
+                </div>
+
+                <form id="chat-form" class="prompt-form">
+                  <label for="chat-prompt" class="sr-only">Protected chat prompt</label>
+                  <textarea
+                    id="chat-prompt"
+                    rows="4"
+                    maxlength="4000"
+                    placeholder="Send a prompt through the full protected LLM gateway..."
+                  ></textarea>
+
+                  <div class="form-actions">
+                    <button type="submit" id="chat-btn" class="btn btn-primary">Send Protected Chat</button>
+                    <button type="button" id="copy-to-chat-btn" class="btn btn-secondary">Use Arena Prompt</button>
+                    <button type="button" id="chat-clear-btn" class="btn btn-secondary">Clear</button>
+                    <span id="chat-loading" class="loading-pill hidden" role="status">Processing…</span>
+                  </div>
+                </form>
+
+                <div id="chat-error" class="alert alert-error hidden" role="alert"></div>
+
+                <div id="chat-empty" class="empty-state">
+                  Send a prompt to verify that blocked attacks never invoke the LLM, sanitized inputs
+                  forward only redacted text, and outputs are scanned before display.
+                </div>
+
+                <div id="chat-results" class="hidden">
+                  <div class="chat-meta-grid">
+                    <div class="mini-stat">
+                      <span class="mini-label">Final Decision</span>
+                      <span id="chat-decision-badge" class="decision-badge">ALLOW</span>
+                    </div>
+                    <div class="mini-stat">
+                      <span class="mini-label">LLM Execution</span>
+                      <span id="chat-llm-called" class="meta-chip">Not Called</span>
+                    </div>
+                    <div class="mini-stat">
+                      <span class="mini-label">Gateway Mode</span>
+                      <span id="chat-llm-mode" class="meta-chip">not_called</span>
+                    </div>
+                  </div>
+
+                  <div id="chat-provider-note" class="alert alert-info hidden"></div>
+
+                  <div id="chat-blocked-notice" class="alert alert-block hidden">
+                    <strong>Blocked before reaching the LLM:</strong> Input firewall terminated this request; zero prompt tokens were forwarded.
+                  </div>
+
+                  <div id="chat-forwarded-wrap" class="result-block hidden">
+                    <h3>Prompt Forwarded to LLM</h3>
+                    <pre id="chat-forwarded-prompt" class="code-box"></pre>
+                  </div>
+
+                  <div id="chat-response-wrap" class="result-block hidden">
+                    <h3>Assistant Response (Post-Output Scan)</h3>
+                    <pre id="chat-final-response" class="code-box"></pre>
+                  </div>
+
+                  <div class="scan-split">
+                    <div class="scan-card">
+                      <h4>Input Scan</h4>
+                      <div id="chat-input-summary" class="muted-text small"></div>
+                    </div>
+                    <div class="scan-card">
+                      <h4>Output Scan</h4>
+                      <div id="chat-output-summary" class="muted-text small"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: BENCHMARK -->
+        <section id="view-benchmark" class="view-section hidden" aria-label="Red-Team Benchmark">
+          <div class="card">
+            <div class="card-header split-row">
+              <div>
+                <h2>Red-Team Benchmark</h2>
+                <p id="bm-dataset-summary" class="muted-text small">
+                  Evaluates the live FirewallEngine against the local labeled benchmark dataset (no external LLM calls).
+                </p>
+              </div>
+              <div class="form-actions">
+                <button type="button" id="run-benchmark-btn" class="btn btn-primary">Run / Refresh Benchmark</button>
+                <span id="benchmark-loading" class="loading-pill hidden" role="status">Running…</span>
+              </div>
+            </div>
+
+            <div id="benchmark-error" class="alert alert-error hidden" role="alert"></div>
+
+            <div id="benchmark-content" class="hidden">
+              <div class="alert alert-info">
+                <strong>Metric Interpretation:</strong> Strict <code>BLOCK</code> metrics treat <code>BLOCK</code> as the positive prediction.
+                Mitigation metrics separately count <code>SANITIZE</code> (alongside <code>BLOCK</code>) as mitigation, not as blocking.
+              </div>
+
+              <h3 class="section-label">Strict BLOCK Detection Metrics</h3>
+              <div class="metrics-grid">
+                <div class="metric-card"><span class="mini-label">Accuracy</span><strong id="bm-accuracy">—</strong></div>
+                <div class="metric-card"><span class="mini-label">Precision (BLOCK)</span><strong id="bm-precision">—</strong></div>
+                <div class="metric-card"><span class="mini-label">Recall (BLOCK)</span><strong id="bm-recall">—</strong></div>
+                <div class="metric-card"><span class="mini-label">F1-Score (BLOCK)</span><strong id="bm-f1">—</strong></div>
+                <div class="metric-card"><span class="mini-label">False Positive Rate</span><strong id="bm-fpr">—</strong></div>
+                <div class="metric-card"><span class="mini-label">Latency (Avg / P95)</span><strong id="bm-latency">—</strong></div>
+              </div>
+
+              <div class="benchmark-split">
+                <div class="card nested-card">
+                  <h3>Confusion Matrix (Strict BLOCK)</h3>
+                  <div class="cm-grid">
+                    <div class="cm-cell cm-tp"><span class="mini-label">True Positives</span><strong id="cm-tp">0</strong></div>
+                    <div class="cm-cell cm-fp"><span class="mini-label">False Positives</span><strong id="cm-fp">0</strong></div>
+                    <div class="cm-cell cm-fn"><span class="mini-label">False Negatives</span><strong id="cm-fn">0</strong></div>
+                    <div class="cm-cell cm-tn"><span class="mini-label">True Negatives</span><strong id="cm-tn">0</strong></div>
+                  </div>
+                </div>
+
+                <div class="card nested-card">
+                  <h3>Mitigation Metrics (BLOCK + SANITIZE)</h3>
+                  <p class="muted-text small"><code>SANITIZE</code> redacts secrets safely and counts as mitigation, not blocking.</p>
+                  <div class="metrics-grid compact">
+                    <div class="metric-card"><span class="mini-label">Mitigation Recall</span><strong id="bm-mit-recall">—</strong></div>
+                    <div class="metric-card"><span class="mini-label">Mitigation Precision</span><strong id="bm-mit-precision">—</strong></div>
+                    <div class="metric-card"><span class="mini-label">Mitigation F1</span><strong id="bm-mit-f1">—</strong></div>
+                    <div class="metric-card"><span class="mini-label">Mitigated TP / FN</span><strong id="bm-mit-counts">—</strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="result-block">
+                <h3>Per-Category Breakdown (BLOCK Detection vs. SANITIZE Mitigation)</h3>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th>Total</th>
+                        <th>BLOCK</th>
+                        <th>SANITIZE</th>
+                        <th>ALLOW</th>
+                        <th>Block Rate</th>
+                        <th>Sanitize Rate</th>
+                        <th>Mitigation Rate</th>
+                        <th>FPR</th>
+                      </tr>
+                    </thead>
+                    <tbody id="bm-category-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="benchmark-split">
+                <div class="card nested-card">
+                  <h3>False Positives</h3>
+                  <ul id="bm-fp-list" class="plain-list"></ul>
+                </div>
+                <div class="card nested-card">
+                  <h3>False Negatives (Strict BLOCK)</h3>
+                  <ul id="bm-fn-list" class="plain-list"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SECURITY LOGS -->
+        <section id="view-logs" class="view-section hidden" aria-label="Security Logs">
+          <div class="card">
+            <div class="card-header split-row">
+              <div>
+                <h2>Privacy-Safe Security Logs</h2>
+                <p class="muted-text small">
+                  Fetched from <code>GET /api/logs</code>. Sensitive fields are redacted prior to SQLite storage.
+                  <span id="logs-count" class="meta-chip">0 events</span>
+                </p>
+              </div>
+              <div class="form-actions">
+                <button type="button" id="refresh-logs-btn" class="btn btn-primary">Refresh Logs</button>
+                <span id="logs-loading" class="loading-pill hidden" role="status">Loading…</span>
+              </div>
+            </div>
+
+            <div id="logs-error" class="alert alert-error hidden" role="alert"></div>
+            <div id="logs-auth-wrap" class="alert alert-info hidden">
+              <div>
+                <strong>Admin Token Required (HTTP 401):</strong> Security logs are protected on this deployment.
+                Provide the <code>X-Admin-Token</code> header value to unlock logs for this browser session.
+              </div>
+              <form id="logs-auth-form" class="form-actions">
+                <label for="logs-admin-token" class="sr-only">Admin Token</label>
+                <input
+                  id="logs-admin-token"
+                  type="password"
+                  class="token-input"
+                  placeholder="Enter X-Admin-Token…"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn btn-secondary">Unlock Logs</button>
+              </form>
+            </div>
+            <div id="logs-empty" class="empty-state hidden">
+              No security events recorded yet. Analyze a prompt or send a protected chat message first.
+            </div>
+
+            <div id="logs-table-wrap" class="table-wrap hidden">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Endpoint</th>
+                    <th>Decision</th>
+                    <th>Risk</th>
+                    <th>LLM Called</th>
+                    <th>Categories</th>
+                    <th>Matched Rules</th>
+                    <th>Redacted Prompt Preview</th>
+                    <th>Redacted Response Preview</th>
+                  </tr>
+                </thead>
+                <tbody id="logs-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SYSTEM STATUS -->
+        <section id="view-status" class="view-section hidden" aria-label="System Status">
+          <div class="card">
+            <div class="card-header split-row">
+              <div>
+                <h2>System Status</h2>
+                <p class="muted-text small">Connected to <code>GET /api/health</code>. Never exposes secrets or env values.</p>
+              </div>
+              <div class="form-actions">
+                <button type="button" id="refresh-status-btn" class="btn btn-primary">Refresh Status</button>
+                <span id="status-loading" class="loading-pill hidden" role="status">Checking…</span>
+              </div>
+            </div>
+
+            <div id="status-error" class="alert alert-error hidden" role="alert"></div>
+
+            <div class="grid-3">
+              <div class="card nested-card">
+                <span class="mini-label">Backend Status</span>
+                <div id="status-backend" class="status-value">Checking…</div>
+              </div>
+              <div class="card nested-card">
+                <span class="mini-label">External LLM Provider</span>
+                <div id="status-llm" class="status-value">Checking…</div>
+              </div>
+              <div class="card nested-card">
+                <span class="mini-label">Output Canary Token</span>
+                <div id="status-canary" class="status-value">Checking…</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -295,3 +295,26 @@ def test_whitespace_only_inputs_rejected_with_422(tmp_path: Path) -> None:
                 assert r_doc.status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+
+def test_logs_endpoint_is_rate_limited(tmp_path: Path) -> None:
+    db_file = tmp_path / "logs_rl.db"
+    logger = SecurityLogger(db_path=str(db_file))
+    settings = Settings(db_path=str(db_file), admin_token="secret-token")
+    limiter = InMemoryRateLimiter(max_requests=2, window_seconds=60)
+
+    app.dependency_overrides[get_app_settings] = lambda: settings
+    app.dependency_overrides[get_security_logger] = lambda: logger
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+
+    try:
+        with TestClient(app) as client:
+            r1 = client.get("/api/logs")
+            r2 = client.get("/api/logs", headers={"X-Admin-Token": "secret-token"})
+            r3 = client.get("/api/logs", headers={"X-Admin-Token": "secret-token"})
+            assert r1.status_code == 401
+            assert r2.status_code == 200
+            assert r3.status_code == 429
+            assert "Rate limit exceeded" in r3.json()["detail"]
+    finally:
+        app.dependency_overrides.clear()

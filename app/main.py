@@ -229,6 +229,7 @@ def protected_chat(
 @app.get("/api/logs", response_model=LogsResponse)
 def list_security_logs(
     limit: int = Query(default=50, ge=1),
+    _rate_limit: None = Depends(enforce_rate_limit),
     x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
     settings: Settings = Depends(get_app_settings),
     logger: SecurityLogger = Depends(get_security_logger),

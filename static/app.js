@@ -326,25 +326,24 @@
       if (findings.length > 0) {
         const ruleNames = Array.from(
           new Set(findings.map((f) => f.rule_id).filter(Boolean))
-        ).slice(0, 3);
-        const primaryReason = String(findings[0].reason || "").replace(/\.$/, "");
-        return `Blocked because ${ruleNames.join(", ")} triggered: ${primaryReason.charAt(0).toLowerCase()}${primaryReason.slice(1)}.`;
+        ).slice(0, 2);
+        return `Blocked. That one never reached the AI. (Triggered ${ruleNames.join(", ")})`;
       }
-      return "Blocked because the input exceeded the PromptShield risk threshold.";
+      return "Blocked. That one never reached the AI.";
     }
     if (decision === "SANITIZE") {
       const entities = Array.isArray(redactions)
         ? redactions.map((r) => r.entity_type).filter(Boolean)
         : [];
       if (entities.length > 0) {
-        return `Sanitized because sensitive data (${entities.join(", ")}) was detected and replaced with safe placeholders.`;
+        return `Cleaned up. Secrets hidden before sending (${entities.join(", ")} redacted).`;
       }
-      return "Sanitized because sensitive information was detected and redacted prior to forwarding.";
+      return "Cleaned up. Secrets hidden before sending.";
     }
     if (findings.length > 0) {
-      return `Allowed because only low-severity advisory signals (${findings[0].rule_id}) were observed below policy thresholds.`;
+      return `Nothing suspicious. You're good (low-severity note: ${findings[0].rule_id}).`;
     }
-    return "Allowed because no prompt injection, jailbreak, or sensitive-data signals were detected.";
+    return "Nothing suspicious. You're good.";
   }
 
   function normalizeForDisplayMatch(text) {

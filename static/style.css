@@ -1175,11 +1175,12 @@ code {
 }
 
 .empty-state {
-  padding: 0.85rem 1rem;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  color: var(--text-muted);
-  font-size: 0.86rem;
+  padding: 1.2rem 1.25rem;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
   text-align: center;
   margin-top: 0.5rem;
 }

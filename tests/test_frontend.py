@@ -66,6 +66,10 @@ def test_static_css_and_js_return_200(frontend_client: TestClient) -> None:
     assert ".decision-BLOCK" in css_resp.text
     assert ".decision-SANITIZE" in css_resp.text
     assert ".decision-ALLOW" in css_resp.text
+    assert "@media (max-width: 820px)" in css_resp.text
+    assert "@media (max-width: 520px)" in css_resp.text
+    assert ".triggers-grid" in css_resp.text
+    assert ".compare-grid" in css_resp.text
 
     js_resp = frontend_client.get("/static/app.js")
     assert js_resp.status_code == 200

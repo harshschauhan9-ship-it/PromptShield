@@ -208,7 +208,14 @@
     });
 
     Object.keys(VIEW_META).forEach((name) => {
-      setVisible(el(`view-${name}`), name === viewName);
+      const section = el(`view-${name}`);
+      const isActive = name === viewName;
+      setVisible(section, isActive);
+      if (isActive && section) {
+        section.classList.remove("view-animate");
+        void section.offsetWidth;
+        section.classList.add("view-animate");
+      }
     });
 
     document.title = VIEW_META[viewName].docTitle;

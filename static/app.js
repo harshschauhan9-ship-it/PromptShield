@@ -399,6 +399,20 @@
       findings,
       redactions
     );
+
+    // 4-step Pipeline Strip from real scan telemetry
+    const zw = Number(data.zero_width_removed || 0);
+    const b64 = Number(data.decoded_base64_count || 0);
+    const normParts = [];
+    if (b64 > 0) normParts.push(`decoded ${b64} Base64 string${b64 === 1 ? "" : "s"}`);
+    if (zw > 0) normParts.push(`stripped ${zw} hidden char${zw === 1 ? "" : "s"}`);
+    el("pipe-normalize").textContent =
+      normParts.length > 0 ? normParts.join(", ") : "clean text";
+    el("pipe-detect").textContent =
+      `${findings.length} rule${findings.length === 1 ? "" : "s"} matched`;
+    el("pipe-score").textContent = `risk ${score}`;
+    el("pipe-decide").textContent = decision;
+
     renderWhatTriggeredIt(submittedPrompt, findings);
 
     // Side-by-side Without vs With PromptShield

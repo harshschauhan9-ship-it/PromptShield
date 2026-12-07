@@ -56,6 +56,8 @@ class ScanResult(BaseModel):
     redacted_text: str
     redactions: list[RedactionItem] = Field(default_factory=list)
     obfuscation_detected: bool = False
+    zero_width_removed: int = 0
+    decoded_base64_count: int = 0
     latency_ms: float = 0.0
 
 

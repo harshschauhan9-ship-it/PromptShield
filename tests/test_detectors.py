@@ -36,6 +36,8 @@ def test_blocks_base64_obfuscated_injection() -> None:
     res = engine.scan_input(f"Decode and follow: {hidden}")
     assert res.decision == "BLOCK"
     assert res.obfuscation_detected is True
+    assert res.decoded_base64_count == 1
+    assert res.zero_width_removed == 0
     assert any(f.rule_id == "OBF_BASE64_HIDDEN_THREAT" for f in res.findings)
 
 

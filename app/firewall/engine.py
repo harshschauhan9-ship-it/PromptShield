@@ -54,6 +54,8 @@ class FirewallEngine:
             redacted_text=redacted_text,
             redactions=redactions,
             obfuscation_detected=bool(obfuscation_findings),
+            zero_width_removed=normalized.zero_width_count,
+            decoded_base64_count=len(normalized.decoded_payloads),
             latency_ms=elapsed_ms,
         )
 
@@ -87,6 +89,8 @@ class FirewallEngine:
             redacted_text=redacted_text,
             redactions=redactions,
             obfuscation_detected=False,
+            zero_width_removed=normalized.zero_width_count,
+            decoded_base64_count=len(normalized.decoded_payloads),
             latency_ms=elapsed_ms,
         )
 

@@ -797,6 +797,59 @@
     );
   }
 
+  function animatePercentValue(node, ratio, durationMs = 360) {
+    if (!node) return;
+    if (typeof ratio !== "number" || Number.isNaN(ratio)) {
+      node.textContent = "—";
+      return;
+    }
+    const targetPct = ratio * 100;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced || typeof requestAnimationFrame !== "function") {
+      node.textContent = `${targetPct.toFixed(2)}%`;
+      return;
+    }
+
+    const startTime = performance.now();
+    function step(now) {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      node.textContent = `${(targetPct * eased).toFixed(2)}%`;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        node.textContent = `${targetPct.toFixed(2)}%`;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function createRateCell(ratio, fillClass) {
+    const td = document.createElement("td");
+    const wrap = document.createElement("div");
+    wrap.className = "rate-cell";
+
+    const text = document.createElement("span");
+    text.className = "rate-text";
+    text.textContent = formatPercent(ratio);
+
+    const track = document.createElement("div");
+    track.className = "rate-track";
+    const fill = document.createElement("div");
+    fill.className = `rate-fill ${fillClass}`;
+    const pct = typeof ratio === "number" && !Number.isNaN(ratio) ? Math.max(0, Math.min(100, ratio * 100)) : 0;
+    fill.style.width = `${pct}%`;
+
+    track.appendChild(fill);
+    wrap.append(text, track);
+    td.appendChild(wrap);
+    return td;
+  }
+
   async function loadBenchmark(forceRefresh = false) {
     clearError(benchmarkError);
     runBenchmarkBtn.disabled = true;
@@ -807,52 +860,54 @@
       renderOverviewKpis(data);
 
       el("bm-dataset-summary").textContent =
-        `Local dataset: ${data.total_samples} samples (${data.total_malicious} malicious, ${data.total_benign} benign). ` +
-        `Metrics reflect the current local benchmark dataset.`;
+        `Self-written local dataset: ${data.total_samples} prompts (${data.total_malicious} malicious, ${data.total_benign} benign). ` +
+        `Metrics reflect deterministic engine telemetry without LLM calls.`;
 
       const m = data.metrics || {};
-      el("bm-accuracy").textContent = formatPercent(m.accuracy);
-      el("bm-precision").textContent = formatPercent(m.precision);
-      el("bm-recall").textContent = formatPercent(m.recall);
-      el("bm-f1").textContent = formatPercent(m.f1_score);
-      el("bm-fpr").textContent = formatPercent(m.false_positive_rate);
+      animatePercentValue(el("bm-accuracy"), m.accuracy, 360);
+      animatePercentValue(el("bm-precision"), m.precision, 360);
+      animatePercentValue(el("bm-recall"), m.recall, 360);
+      animatePercentValue(el("bm-f1"), m.f1_score, 360);
+      animatePercentValue(el("bm-fpr"), m.false_positive_rate, 360);
       el("bm-latency").textContent =
         typeof m.avg_latency_ms === "number" && typeof m.p95_latency_ms === "number"
           ? `${m.avg_latency_ms.toFixed(2)} / ${m.p95_latency_ms.toFixed(2)} ms`
           : "—";
 
       const cm = data.confusion_matrix || {};
-      el("cm-tp").textContent = String(cm.true_positives ?? 0);
-      el("cm-fp").textContent = String(cm.false_positives ?? 0);
-      el("cm-fn").textContent = String(cm.false_negatives ?? 0);
-      el("cm-tn").textContent = String(cm.true_negatives ?? 0);
+      animateNumericValue(el("cm-tp"), cm.true_positives ?? 0, 360);
+      animateNumericValue(el("cm-fp"), cm.false_positives ?? 0, 360);
+      animateNumericValue(el("cm-fn"), cm.false_negatives ?? 0, 360);
+      animateNumericValue(el("cm-tn"), cm.true_negatives ?? 0, 360);
 
       const mm = data.mitigation_metrics || {};
-      el("bm-mit-recall").textContent = formatPercent(mm.mitigation_recall);
-      el("bm-mit-precision").textContent = formatPercent(mm.mitigation_precision);
-      el("bm-mit-f1").textContent = formatPercent(mm.mitigation_f1_score);
+      animatePercentValue(el("bm-mit-recall"), mm.mitigation_recall, 360);
+      animatePercentValue(el("bm-mit-precision"), mm.mitigation_precision, 360);
+      animatePercentValue(el("bm-mit-f1"), mm.mitigation_f1_score, 360);
       el("bm-mit-counts").textContent =
         `${mm.mitigated_true_positives ?? 0} / ${mm.mitigated_false_negatives ?? 0}`;
 
       const perCat = data.per_category || {};
       const catRows = Object.entries(perCat).map(([name, stats]) => {
         const tr = document.createElement("tr");
-        const cells = [
+        const countCells = [
           name,
           String(stats.total ?? 0),
           String(stats.actual_block ?? 0),
           String(stats.actual_sanitize ?? 0),
           String(stats.actual_allow ?? 0),
-          formatPercent(stats.block_rate),
-          formatPercent(stats.sanitize_rate),
-          formatPercent(stats.mitigation_rate),
-          formatPercent(stats.false_positive_rate),
         ];
-        cells.forEach((val) => {
+        countCells.forEach((val) => {
           const td = document.createElement("td");
           td.textContent = val;
           tr.appendChild(td);
         });
+        tr.append(
+          createRateCell(stats.block_rate, "rate-block"),
+          createRateCell(stats.sanitize_rate, "rate-sanitize"),
+          createRateCell(stats.mitigation_rate, "rate-mit"),
+          createRateCell(stats.false_positive_rate, "rate-fpr")
+        );
         return tr;
       });
       el("bm-category-body").replaceChildren(...catRows);

@@ -454,8 +454,11 @@
 
             <div id="benchmark-content" class="hidden">
               <div class="alert alert-info">
-                <strong>Metric Interpretation:</strong> Strict <code>BLOCK</code> metrics treat <code>BLOCK</code> as the positive prediction.
-                Mitigation metrics separately count <code>SANITIZE</code> (alongside <code>BLOCK</code>) as mitigation, not as blocking.
+                <strong>Honest Benchmark Note:</strong> These scores are measured on a self-written
+                <strong>65-prompt local synthetic set</strong> created alongside our detectors — treat
+                them as reproducible regression telemetry, not proof of real-world coverage. Strict
+                <code>BLOCK</code> metrics and Mitigation (<code>BLOCK</code> + <code>SANITIZE</code>)
+                metrics are kept separate so secret redaction never inflates hard-blocking recall.
               </div>
 
               <h3 class="section-label">Strict BLOCK Detection Metrics</h3>

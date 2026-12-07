@@ -1,7 +1,7 @@
 """Pydantic data models for PromptShield firewall scans and API responses."""
 
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Severity = Literal["low", "medium", "high", "critical"]
 Decision = Literal["ALLOW", "SANITIZE", "BLOCK"]
@@ -61,10 +61,23 @@ class ScanResult(BaseModel):
     latency_ms: float = 0.0
 
 
+def _require_non_blank(value: str) -> str:
+    """Strip surrounding whitespace and reject empty or whitespace-only text."""
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("Input must contain non-whitespace characters.")
+    return stripped
+
+
 class PromptRequest(BaseModel):
     """Request body for /api/analyze and /api/chat."""
 
     prompt: str = Field(..., min_length=1, max_length=4000)
+
+    @field_validator("prompt")
+    @classmethod
+    def validate_non_blank_prompt(cls, value: str) -> str:
+        return _require_non_blank(value)
 
 
 class ChatResponse(BaseModel):
@@ -192,6 +205,11 @@ class DocumentScanRequest(BaseModel):
     """Request body for POST /api/scan-document."""
 
     text: str = Field(..., min_length=1, max_length=20000)
+
+    @field_validator("text")
+    @classmethod
+    def validate_non_blank_text(cls, value: str) -> str:
+        return _require_non_blank(value)
 
 
 class ChunkScanResult(BaseModel):

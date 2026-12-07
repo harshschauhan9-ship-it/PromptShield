@@ -262,3 +262,29 @@ def test_trust_proxy_headers_false_uses_direct_client_ip(tmp_path: Path) -> None
             assert r2.status_code == 429
     finally:
         app.dependency_overrides.clear()
+
+
+def test_whitespace_only_inputs_rejected_with_422(tmp_path: Path) -> None:
+    db_file = tmp_path / "ws.db"
+    logger = SecurityLogger(db_path=str(db_file))
+    engine = FirewallEngine()
+    llm = LLMClient(api_key="")
+    settings = Settings(db_path=str(db_file))
+
+    app.dependency_overrides[get_app_settings] = lambda: settings
+    app.dependency_overrides[get_engine] = lambda: engine
+    app.dependency_overrides[get_security_logger] = lambda: logger
+    app.dependency_overrides[get_llm_client] = lambda: llm
+    app.dependency_overrides[get_rate_limiter] = lambda: InMemoryRateLimiter()
+
+    try:
+        with TestClient(app) as client:
+            for blank in ("   ", "\n\t  \n"):
+                r_analyze = client.post("/api/analyze", json={"prompt": blank})
+                r_chat = client.post("/api/chat", json={"prompt": blank})
+                r_doc = client.post("/api/scan-document", json={"text": blank})
+                assert r_analyze.status_code == 422
+                assert r_chat.status_code == 422
+                assert r_doc.status_code == 422
+    finally:
+        app.dependency_overrides.clear()
